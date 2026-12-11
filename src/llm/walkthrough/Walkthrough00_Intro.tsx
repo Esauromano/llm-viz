@@ -1,5 +1,7 @@
 import { IWalkthrough, Phase } from "./Walkthrough";
-import { Colors, commentary, DimStyle, dimStyleColor, embed, ITimeInfo, IWalkthroughArgs, moveCameraTo, phaseTools, setInitialCamera } from "./WalkthroughTools";
+import { Colors, DimStyle, dimStyleColor, embed, ITimeInfo, IWalkthroughArgs, moveCameraTo, phaseTools, setInitialCamera, wtCommentary } from "./WalkthroughTools";
+import i18next from "@/src/i18n/config";
+import { useTranslation } from "react-i18next";
 import s from './Walkthrough.module.scss';
 import { Dim, Vec3, Vec4 } from "@/src/utils/vector";
 import { clamp, makeArray } from "@/src/utils/data";
@@ -58,10 +60,7 @@ export function walkthroughIntro(args: IWalkthroughArgs) {
 
     setInitialCamera(state, new Vec3(184.744, 0.000, -636.820), new Vec3(296.000, 16.000, 13.500));
 
-    let c0 = commentary(wt, null, 0)`¡Bienvenido al recorrido interactivo por el modelo de lenguaje grande GPT! Aquí exploraremos el modelo _nano-gpt_, que cuenta con apenas 85,000 parámetros.
-
-Su objetivo es sencillo: tomar una secuencia de seis letras: ${embed(ExampleInputOutput)}
-y ordenarlas alfabéticamente, es decir, obtener "ABBBCC".`;
+    let c0 = wtCommentary(wt, 'wt.intro.c0', [embed(ExampleInputOutput)], null, 0);
 
     if (c0.t > 0) {
         for (let cube of layout.cubes) {
@@ -93,12 +92,10 @@ y ordenarlas alfabéticamente, es decir, obtener "ABBBCC".`;
 
     breakAfter();
 
-    let tokenStr = c_str('_token_', 0, DimStyle.Token);
-    let tokenIdxStr = c_str('_índice de token_', 0, DimStyle.TokenIdx);
+    let tokenStr = c_str(i18next.t('wt.intro.tokenStr'), 0, DimStyle.Token);
+    let tokenIdxStr = c_str(i18next.t('wt.intro.tokenIdxStr'), 0, DimStyle.TokenIdx);
 
-    commentary(wt, t6)`Llamamos a cada una de estas letras un ${tokenStr}, y el conjunto de los distintos tokens del modelo conforma su _vocabulario_:${embed(TokenVocab)}
-
-    A partir de esta tabla, a cada token se le asigna un número, su ${tokenIdxStr}. Y ahora podemos introducir esta secuencia de números en el modelo:${embed(ExampleTokenValues)}\n`;
+    wtCommentary(wt, 'wt.intro.c1', [tokenStr, embed(TokenVocab), tokenIdxStr, embed(ExampleTokenValues)], t6);
     breakAfter();
 
     let t7 = afterTime(null, 1.5, 0.5);
@@ -129,8 +126,7 @@ y ordenarlas alfabéticamente, es decir, obtener "ABBBCC".`;
 
     breakAfter();
 
-    let c5 = commentary(wt)`En la vista 3D, cada celda verde representa un número que está siendo procesado y cada celda azul es un peso. ${embed(GreenBlueCells)}
-    Cada número de la secuencia se convierte primero en un vector de 48 elementos (un tamaño elegido para este modelo en particular). A esto se le llama _embedding_.`;
+    let c5 = wtCommentary(wt, 'wt.intro.c2', [embed(GreenBlueCells)]);
     breakAfter(c5);
 
     {
@@ -166,7 +162,7 @@ y ordenarlas alfabéticamente, es decir, obtener "ABBBCC".`;
     }
 
     breakAfter();
-    commentary(wt)`Luego, el embedding pasa a través del modelo, atravesando una serie de capas llamadas transformadores (transformers) antes de llegar a la parte inferior.`;
+    wtCommentary(wt, 'wt.intro.c3');
     breakAfter();
 
     {
@@ -220,11 +216,9 @@ y ordenarlas alfabéticamente, es decir, obtener "ABBBCC".`;
         }
     }
 
-    commentary(wt)`¿Cuál es entonces la salida? Una predicción del siguiente token en la secuencia. Así, en la 6.ª posición obtenemos las probabilidades de que el siguiente token
-        sea 'A', 'B' o 'C'.`
+    wtCommentary(wt, 'wt.intro.c4');
 
-    commentary(wt)`En este caso, el modelo está bastante seguro de que será 'A'. Ahora podemos volver a introducir esta predicción en la parte superior del modelo y repetir
-    todo el proceso.`;
+    wtCommentary(wt, 'wt.intro.c5');
 
     breakAfter();
 }
@@ -388,15 +382,16 @@ const ExampleTokenValues: React.FC = () => {
 };
 
 const TokenVocab: React.FC = () => {
+    const { t } = useTranslation();
 
     return <div className={s.tableWrap}>
         <table className={s.table}>
             <tbody>
                 <tr className={s.tokString} style={{ color: dimStyleColor(DimStyle.Token).toHexColor() }}>
-                    <th>token</th><td>A</td><td>B</td><td>C</td>
+                    <th>{t('wt.intro.vocabToken')}</th><td>A</td><td>B</td><td>C</td>
                 </tr>
                 <tr className={s.tokIndex} style={{ color: dimStyleColor(DimStyle.TokenIdx).toHexColor() }}>
-                    <th>índice</th><td>0</td><td>1</td><td>2</td>
+                    <th>{t('wt.intro.vocabIndex')}</th><td>0</td><td>1</td><td>2</td>
                 </tr>
             </tbody>
         </table>
@@ -404,6 +399,7 @@ const TokenVocab: React.FC = () => {
 };
 
 const GreenBlueCells: React.FC = () => {
+    const { t } = useTranslation();
 
     let [blueNums, setBlueNums] = useState([-0.7, 0.7, -0.1]);
     let [greenNums, setGreenNums] = useState([-0.7, 0.4, 0.8]);
@@ -416,12 +412,12 @@ const GreenBlueCells: React.FC = () => {
             <div className={s.cellInfoCol}>
                 <Cell nums={greenNums} color={greenColor} mul={0.5} />
                 <Graph nums={greenNums} color={greenColor} setNums={setGreenNums} />
-                <div className={s.cellInfoText}>en proceso</div>
+                <div className={s.cellInfoText}>{t('wt.intro.greenLabel')}</div>
             </div>
             <div className={s.cellInfoCol}>
                 <Cell nums={blueNums} color={blueColor} mul={1} />
                 <Graph nums={blueNums} color={blueColor} setNums={setBlueNums} />
-                <div className={s.cellInfoText}>pesos</div>
+                <div className={s.cellInfoText}>{t('wt.intro.blueLabel')}</div>
             </div>
         </div>
     </div>

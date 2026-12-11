@@ -1,6 +1,7 @@
 import { Vec3 } from "@/src/utils/vector";
 import { Phase } from "./Walkthrough";
-import { commentary, DimStyle, IWalkthroughArgs, moveCameraTo, setInitialCamera } from "./WalkthroughTools";
+import { DimStyle, IWalkthroughArgs, moveCameraTo, setInitialCamera, wtCommentary } from "./WalkthroughTools";
+import i18next from "@/src/i18n/config";
 import { lerp, lerpSmoothstep } from "@/src/utils/math";
 import { processUpTo, startProcessBefore } from "./Walkthrough00_Intro";
 
@@ -17,13 +18,12 @@ export function walkthrough06_Projection(args: IWalkthroughArgs) {
 
     let outBlocks = block.heads.map(h => h.vOutBlock);
 
-    commentary(wt, null, 0)`
-
-Después del proceso de autoatención, tenemos salidas de cada una de las cabezas. Estas salidas son los
-vectores V mezclados adecuadamente, influenciados por los vectores Q y K.
-
-Para combinar los ${c_blockRef('vectores de salida', outBlocks)} de cada cabeza, simplemente los apilamos uno encima del otro. Así, para el tiempo
-${c_dimRef('t = 4', DimStyle.T)}, pasamos de 3 vectores de longitud ${c_dimRef('A = 16', DimStyle.A)} a 1 vector de longitud ${c_dimRef('C = 48', DimStyle.C)}.`;
+    wtCommentary(wt, 'wt.projection.c0', [
+        c_blockRef(i18next.t('wt.projection.outputVectors'), outBlocks),
+        c_dimRef('t = 4', DimStyle.T),
+        c_dimRef('A = 16', DimStyle.A),
+        c_dimRef('C = 48', DimStyle.C),
+    ], null, 0);
 
     breakAfter();
 
@@ -33,13 +33,11 @@ ${c_dimRef('t = 4', DimStyle.T)}, pasamos de 3 vectores de longitud ${c_dimRef('
 
     breakAfter();
 
-    commentary(wt)`
-
-Cabe señalar que, en GPT, la longitud de los vectores dentro de una cabeza (${c_dimRef('A = 16', DimStyle.A)}) es igual a ${c_dimRef('C', DimStyle.C)} / num_heads.
-Esto garantiza que, cuando los volvamos a apilar juntos, obtengamos la longitud original, ${c_dimRef('C', DimStyle.C)}.
-
-A partir de aquí, realizamos la proyección para obtener la salida de la capa. Esto es una simple
-multiplicación matriz-vector columna por columna, sumando un sesgo (bias).`;
+    wtCommentary(wt, 'wt.projection.c1', [
+        c_dimRef('A = 16', DimStyle.A),
+        c_dimRef('C', DimStyle.C),
+        c_dimRef('C', DimStyle.C),
+    ]);
 
     breakAfter();
 
@@ -47,12 +45,7 @@ multiplicación matriz-vector columna por columna, sumando un sesgo (bias).`;
 
     breakAfter();
 
-    commentary(wt)`
-
-Ahora tenemos la salida de la capa de autoatención. En lugar de pasar esta salida directamente a la
-siguiente fase, la sumamos elemento a elemento al embedding de entrada. Este proceso, indicado por la
-flecha vertical verde, se denomina _conexión residual_ o _vía residual_.
-`;
+    wtCommentary(wt, 'wt.projection.c2');
 
     breakAfter();
 
@@ -63,14 +56,7 @@ flecha vertical verde, se denomina _conexión residual_ o _vía residual_.
 
     breakAfter();
 
-    commentary(wt)`
-
-Al igual que la normalización de capas, la vía residual es importante para permitir un aprendizaje eficaz en redes
-neuronales profundas.
-
-Ahora, con el resultado de la autoatención en mano, podemos pasarlo a la siguiente sección del transformer:
-la red feed-forward.
-`;
+    wtCommentary(wt, 'wt.projection.c3');
 
     breakAfter();
 

@@ -6,7 +6,8 @@ import { lerp } from "@/src/utils/math";
 import { Mat4f } from "@/src/utils/matrix";
 import { Dim, Vec3, Vec4 } from "@/src/utils/vector";
 import { Phase } from "./Walkthrough";
-import { commentary, DimStyle, IWalkthroughArgs, moveCameraTo, setInitialCamera } from "./WalkthroughTools";
+import { DimStyle, IWalkthroughArgs, moveCameraTo, setInitialCamera, wtCommentary } from "./WalkthroughTools";
+import i18next from "@/src/i18n/config";
 import { processUpTo, startProcessBefore } from "./Walkthrough00_Intro";
 
 export function walkthrough02_Embedding(args: IWalkthroughArgs) {
@@ -20,12 +21,10 @@ export function walkthrough02_Embedding(args: IWalkthroughArgs) {
     setInitialCamera(state, new Vec3(15.654, 0.000, -80.905), new Vec3(287.000, 14.500, 3.199));
     wt.dimHighlightBlocks = [layout.idxObj, layout.tokEmbedObj, layout.posEmbedObj, layout.residual0];
 
-    commentary(wt)`
-Vimos anteriormente cómo los tokens se asignan a una secuencia de enteros mediante una sencilla tabla de búsqueda.
-Estos enteros, los ${c_blockRef('_índices de token_', state.layout.idxObj, DimStyle.TokenIdx)}, son la primera y única vez que vemos enteros en el modelo.
-De aquí en adelante, trabajaremos con flotantes (números decimales).
-
-Veamos cómo se utiliza el 4.º token (índice 3) para generar el 4.º vector columna de nuestro ${c_blockRef('_embedding de entrada_', state.layout.residual0)}.`;
+    wtCommentary(wt, 'wt.embedding.c0', [
+        c_blockRef(i18next.t('wt.embedding.tokenIndices'), state.layout.idxObj, DimStyle.TokenIdx),
+        c_blockRef(i18next.t('wt.embedding.inputEmbedding'), state.layout.residual0),
+    ]);
     breakAfter();
 
     let t_moveCamera = afterTime(null, 1.0);
@@ -33,12 +32,12 @@ Veamos cómo se utiliza el 4.º token (índice 3) para generar el 4.º vector co
 
     breakAfter();
 
-    commentary(wt)`
-Usamos el índice del token (en este caso ${c_str('B', DimStyle.Token)} = ${c_dimRef('1', DimStyle.TokenIdx)}) para seleccionar la 2.ª columna de la ${c_blockRef('_matriz de embedding de tokens_', state.layout.tokEmbedObj)} a la izquierda.
-Ten en cuenta que aquí usamos indexación basada en 0, por lo que la primera columna está en el índice 0.
-
-Esto produce un vector columna de tamaño ${c_dimRef('_C_ = 48', DimStyle.C)}, al que describimos como el embedding del token.
-    `;
+    wtCommentary(wt, 'wt.embedding.c1', [
+        c_str('B', DimStyle.Token),
+        c_dimRef('1', DimStyle.TokenIdx),
+        c_blockRef(i18next.t('wt.embedding.tokenEmbedMtx'), state.layout.tokEmbedObj),
+        c_dimRef('_C_ = 48', DimStyle.C),
+    ]);
     breakAfter();
 
     let t1_fadeEmbedAnim = afterTime(null, 0.3);
@@ -46,22 +45,21 @@ Esto produce un vector columna de tamaño ${c_dimRef('_C_ = 48', DimStyle.C)}, a
 
     breakAfter();
 
-    commentary(wt)`
-Y dado que estamos observando nuestro token ${c_str('B', DimStyle.Token)} en la 4.ª _posición_ (t = ${c_dimRef('3', DimStyle.T)}), tomaremos la 4.ª columna de la ${c_blockRef('_matriz de embedding posicional_', state.layout.posEmbedObj)}.
-
-Esto también produce un vector columna de tamaño ${c_dimRef('_C_ = 48', DimStyle.C)}, al que describimos como el embedding posicional.
-    `;
+    wtCommentary(wt, 'wt.embedding.c2', [
+        c_str('B', DimStyle.Token),
+        c_dimRef('3', DimStyle.T),
+        c_blockRef(i18next.t('wt.embedding.posEmbedMtx'), state.layout.posEmbedObj),
+        c_dimRef('_C_ = 48', DimStyle.C),
+    ]);
     breakAfter();
 
     let t4_highlightPosEmbed = afterTime(null, 0.8);
 
     breakAfter();
 
-    commentary(wt)`
-Ten en cuenta que tanto estos embeddings posicionales como los de tokens se aprenden durante el entrenamiento (lo cual se indica por su color azul).
-
-Ahora que tenemos estos dos vectores columna, simplemente los sumamos para producir otro vector columna de tamaño ${c_dimRef('_C_ = 48', DimStyle.C)}.
-`;
+    wtCommentary(wt, 'wt.embedding.c3', [
+        c_dimRef('_C_ = 48', DimStyle.C),
+    ]);
 
     breakAfter();
 
@@ -75,10 +73,7 @@ Ahora que tenemos estos dos vectores columna, simplemente los sumamos para produ
 
     breakAfter();
 
-    commentary(wt)`
-Ahora ejecutamos este mismo proceso para todos los tokens de la secuencia de entrada, creando un conjunto de vectores que incorporan tanto los valores de los tokens como sus posiciones.
-
-`;
+    wtCommentary(wt, 'wt.embedding.c4');
 
     breakAfter();
 
@@ -86,17 +81,19 @@ Ahora ejecutamos este mismo proceso para todos los tokens de la secuencia de ent
 
     breakAfter();
 
-    commentary(wt)`
-Siéntete libre de pasar el cursor sobre las celdas individuales de la matriz de ${c_blockRef('_embedding de entrada_', state.layout.residual0)} para ver los cálculos y sus orígenes.
-
-Vemos que ejecutar este proceso para todos los tokens de la secuencia de entrada produce una matriz de tamaño ${c_dimRef('_T_', DimStyle.T)} x ${c_dimRef('_C_', DimStyle.C)}.
-La ${c_dimRef('_T_', DimStyle.T)} representa ${c_dimRef('_tiempo_', DimStyle.T)} (time); es decir, puedes pensar en los tokens más avanzados en la secuencia como posteriores en el tiempo.
-La ${c_dimRef('_C_', DimStyle.C)} representa ${c_dimRef('_canal_', DimStyle.C)} (channel), aunque también se le conoce como "característica" (feature), "dimensión" o "tamaño de embedding". Esta longitud, ${c_dimRef('_C_', DimStyle.C)},
-es uno de los varios "hiperparámetros" del modelo, y es elegida por el diseñador buscando un equilibrio entre el tamaño del modelo y su rendimiento.
-
-Esta matriz, a la que nos referiremos como el ${c_blockRef('_embedding de entrada_', state.layout.residual0)}, ya está lista para pasar hacia abajo por el modelo.
-Esta colección de ${c_dimRef('T', DimStyle.T)} columnas, cada una de longitud ${c_dimRef('C', DimStyle.C)}, se convertirá en una imagen familiar a lo largo de esta guía.
-`;
+    wtCommentary(wt, 'wt.embedding.c5', [
+        c_blockRef(i18next.t('wt.embedding.inputEmbedding'), state.layout.residual0),
+        c_dimRef('_T_', DimStyle.T),
+        c_dimRef('_C_', DimStyle.C),
+        c_dimRef('_T_', DimStyle.T),
+        c_dimRef(i18next.t('wt.embedding.time'), DimStyle.T),
+        c_dimRef('_C_', DimStyle.C),
+        c_dimRef(i18next.t('wt.embedding.channel'), DimStyle.C),
+        c_dimRef('_C_', DimStyle.C),
+        c_blockRef(i18next.t('wt.embedding.inputEmbedding'), state.layout.residual0),
+        c_dimRef('T', DimStyle.T),
+        c_dimRef('C', DimStyle.C),
+    ]);
 
     cleanup(t9_cleanupInstant, [t3_moveTokenEmbed, t5_movePosEmbed, t6_plusSymAnim, t7_addAnim, t8_placeAnim]);
     cleanup(t10_fadeAnim, [t0_splitEmbedAnim, t1_fadeEmbedAnim, t2_highlightTokenEmbed, t4_highlightPosEmbed]);

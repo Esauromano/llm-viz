@@ -6,6 +6,7 @@ import { Vec3, Vec4 } from "@/src/utils/vector";
 import { IWalkthrough, Phase, PhaseGroup } from "./Walkthrough";
 import { IProgramState } from "../Program";
 import { ICameraPos } from "../Camera";
+import i18next from "@/src/i18n/config";
 
 export interface IWalkthroughArgs {
     state: IProgramState;
@@ -136,6 +137,35 @@ export function commentary(wt: IWalkthrough, prev?: ITimeInfo | null, duration?:
 
         return res;
     }
+}
+
+export function resolveCommentaryTemplate(raw: string, origValues: any[]): { strings: TemplateStringsArray; values: any[] } {
+    let strings: string[] = [];
+    let values: any[] = [];
+    let regex = /\{\{v(\d+)\}\}/g;
+    let lastIdx = 0;
+    let m: RegExpExecArray | null;
+    while ((m = regex.exec(raw)) !== null) {
+        strings.push(raw.slice(lastIdx, m.index));
+        let vIdx = parseInt(m[1], 10);
+        values.push(origValues[vIdx]);
+        lastIdx = m.index + m[0].length;
+    }
+    strings.push(raw.slice(lastIdx));
+    let stringsArr = Object.assign([...strings], { raw: [...strings] }) as unknown as TemplateStringsArray;
+    return { strings: stringsArr, values };
+}
+
+export function wtCommentary(
+    wt: IWalkthrough,
+    i18nKey: string,
+    origValues: any[] = [],
+    prev?: ITimeInfo | null,
+    duration?: number,
+): ICommentary {
+    let resolvedRaw = i18next.t(i18nKey);
+    let { strings, values } = resolveCommentaryTemplate(resolvedRaw, origValues);
+    return commentary(wt, prev, duration)(strings, ...values);
 }
 
 export function writeCommentary(state: IProgramState, prev: ICommentaryRes | null, stringsArrRaw: TemplateStringsArray, ...values: any[]): ICommentaryRes {

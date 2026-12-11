@@ -4,6 +4,7 @@ import s from './layout.module.scss';
 import '@/styles/main.css';
 import { config } from '@fortawesome/fontawesome-svg-core'
 import '@fortawesome/fontawesome-svg-core/styles.css'
+import { I18nProvider } from '@/src/i18n/I18nProvider';
 config.autoAddCss = false;
 
 export default function RootLayout({
@@ -15,7 +16,7 @@ export default function RootLayout({
         <head>
             <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto&family=Merriweather:ital@0;1&display=optional" />
         </head>
-        <body className={s.body}>{children}</body>
+        <body className={s.body}><I18nProvider>{children}</I18nProvider></body>
     </html>;
 }
 

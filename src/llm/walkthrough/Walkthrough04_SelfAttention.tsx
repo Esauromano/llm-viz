@@ -12,7 +12,8 @@ import { Dim, Vec3, Vec4 } from "@/src/utils/vector";
 import { Phase } from "./Walkthrough";
 import { processUpTo, startProcessBefore } from "./Walkthrough00_Intro";
 import { embedInline } from "./Walkthrough01_Prelim";
-import { Colors, commentary, DimStyle, dimStyleColor, IWalkthroughArgs, moveCameraTo, setInitialCamera } from "./WalkthroughTools";
+import { Colors, DimStyle, dimStyleColor, IWalkthroughArgs, moveCameraTo, setInitialCamera, wtCommentary } from "./WalkthroughTools";
+import i18next from '@/src/i18n/config';
 import { BlockText } from '../components/CommentaryHelpers';
 import clsx from 'clsx';
 
@@ -30,12 +31,7 @@ export function walkthrough04_SelfAttention(args: IWalkthroughArgs) {
     setInitialCamera(state, new Vec3(-125.258, 0.000, -178.805), new Vec3(294.000, 12.800, 2.681));
     wt.dimHighlightBlocks = [layout.residual0, block0.ln1.lnResid, ...head2.cubes];
 
-    commentary(wt, null, 0)`
-La capa de autoatención (self-attention) es quizás el corazón del Transformer y de GPT. Es la fase donde las
-columnas de nuestra matriz de embedding de entrada "hablan" entre sí. Hasta ahora, y en todas las demás fases,
-las columnas pueden tratarse de forma independiente.
-
-La capa de autoatención está compuesta por varias cabezas (heads), y por ahora nos centraremos en una de ellas.`;
+    wtCommentary(wt, 'wt.selfAttn.c0', [], null, 0);
     breakAfter();
     let t_moveCamera = afterTime(null, 1.0);
     let t_highlightHeads = afterTime(null, 2.0);
@@ -43,29 +39,25 @@ La capa de autoatención está compuesta por varias cabezas (heads), y por ahora
     let t_focusHeads = focusSelfAttentionHeadTimers(args, 3.0);
 
     breakAfter();
-    commentary(wt)`
-El primer paso es producir tres vectores para cada una de las ${c_dimRef('T', DimStyle.T)} columnas a partir de la ${c_blockRef('matriz de embedding de entrada normalizada', block0.ln1.lnResid)}.
-Estos vectores son los vectores Q, K y V:
-
-${embedInline(<ul>
-    <li>Q: <BlockText blk={head2.qBlock}>Vector Query (consulta)</BlockText></li>
-    <li>K: <BlockText blk={head2.kBlock}>Vector Key (clave)</BlockText></li>
-    <li>V: <BlockText blk={head2.vBlock}>Vector Value (valor)</BlockText></li>
-</ul>)}
-
-Para producir uno de estos vectores, realizamos una multiplicación matriz-vector sumando un sesgo (bias). Cada
-celda de salida es una combinación lineal del vector de entrada. Por ejemplo, para los ${c_blockRef('vectores Q', head2.qBlock)}, esto se hace mediante un producto punto entre
-una fila de la ${c_blockRef('matriz de pesos Q', head2.qWeightBlock)} y una columna de la ${c_blockRef('matriz de entrada', block0.ln1.lnResid)}.`;
+    wtCommentary(wt, 'wt.selfAttn.c1', [
+        c_dimRef('T', DimStyle.T),
+        c_blockRef(i18next.t('wt.selfAttn.normalizedInputEmbedMtx'), block0.ln1.lnResid),
+        embedInline(<ul>
+            <li>Q: <BlockText blk={head2.qBlock}>{i18next.t('wt.selfAttn.queryVectorLabel')}</BlockText></li>
+            <li>K: <BlockText blk={head2.kBlock}>{i18next.t('wt.selfAttn.keyVectorLabel')}</BlockText></li>
+            <li>V: <BlockText blk={head2.vBlock}>{i18next.t('wt.selfAttn.valueVectorLabel')}</BlockText></li>
+        </ul>),
+        c_blockRef(i18next.t('wt.selfAttn.qVectors'), head2.qBlock),
+        c_blockRef(i18next.t('wt.selfAttn.qWeightMtx'), head2.qWeightBlock),
+        c_blockRef(i18next.t('wt.selfAttn.inputMtx'), block0.ln1.lnResid),
+    ]);
     breakAfter();
 
     let t_focusQCol = afterTime(null, 1.0);
     let t_qIterColDot = afterTime(null, 3.0);
 
     breakAfter();
-    commentary(wt)`
-La operación de producto punto, que veremos mucho, es bastante sencilla: emparejamos cada elemento del
-primer vector con el elemento correspondiente del segundo vector, multiplicamos los pares entre sí
-y luego sumamos los resultados.`;
+    wtCommentary(wt, 'wt.selfAttn.c2');
     breakAfter();
 
     let t_moveDotCells = afterTime(null, 2.0, 0.5);
@@ -77,13 +69,7 @@ y luego sumamos los resultados.`;
     let t_moveToDest = afterTime(null, 0.5);
 
     breakAfter();
-    commentary(wt)`
-
-Esta es una forma general y simple de garantizar que cada elemento de salida pueda verse influenciado por todos los
-elementos del vector de entrada (donde dicha influencia está determinada por los pesos). De ahí su frecuente
-aparición en las redes neuronales.
-
-Repetimos esta operación para cada celda de salida en los vectores Q, K y V:`;
+    wtCommentary(wt, 'wt.selfAttn.c3');
     breakAfter();
 
     let t_revertFocusCol = afterTime(null, 0.25, 0.5);
@@ -91,109 +77,88 @@ Repetimos esta operación para cada celda de salida en los vectores Q, K y V:`;
     let t_processQkv = afterTime(null, 5.0);
 
     breakAfter();
-    commentary(wt)`
-¿Qué hacemos con nuestros vectores Q (query / consulta), K (key / clave) y V (value / valor)? Su nombre
-nos da una pista: "key" y "value" recuerdan a un diccionario en software, donde las claves se asignan a
-valores. Luego, "query" es lo que usamos para buscar el valor.
+    wtCommentary(wt, 'wt.selfAttn.c4', [
+        embedInline(<div className='ml-4'>
+            <div className='mt-1 text-center italic'>{i18next.t('wt.selfAttn.softwareAnalogy')}</div>
+            <div className='text-sm mt-1 mb-1 text-gray-600'>{i18next.t('wt.selfAttn.lookupTable')}</div>
+            <div className='font-mono'>{i18next.t('wt.selfAttn.analogyTable')}</div>
+            <div className='text-sm mt-1 mb-1 text-gray-600'>{i18next.t('wt.selfAttn.queryProcess')}</div>
+            <div className='font-mono'>{i18next.t('wt.selfAttn.analogyLookup')}</div>
+        </div>),
+        embedInline((() => {
+            let keyCol = dimStyleColor(DimStyle.Intermediates);
+            let valCol = dimStyleColor(DimStyle.A);
+            let qCol = dimStyleColor(DimStyle.Aggregates);
 
-${embedInline(<div className='ml-4'>
-    <div className='mt-1 text-center italic'>Analogía de software</div>
-    <div className='text-sm mt-1 mb-1 text-gray-600'>Tabla de búsqueda:</div>
-    <div className='font-mono'>{'tabla = { "clave0": "valor0", "clave1": "valor1", ... }'}</div>
-    <div className='text-sm mt-1 mb-1 text-gray-600'>Proceso de consulta:</div>
-    <div className='font-mono'>{'tabla["clave1"] => "valor1"'}</div>
-</div>)}
+            return <div className='ml-4'>
+                <div className='mt-1 text-center italic'>{i18next.t('wt.selfAttn.selfAttnTitle')}</div>
+                <div className='text-sm mt-2 mb-1 text-gray-600'>{i18next.t('wt.selfAttn.lookupTable')}</div>
+                <div className='font-mono flex items-center'>K:
+                    <div className='mx-2 my-1'>{makeTextVector(keyCol)}</div>
+                    <div className='mx-2 my-1'>{makeTextVector(keyCol)}</div>
+                    <div className='mx-2 my-1'>{makeTextVector(keyCol)}</div>
+                </div>
+                <div className='font-mono flex items-center'>V:
+                    <div className='mx-2 my-1'>{makeTextVector(valCol)}</div>
+                    <div className='mx-2 my-1'>{makeTextVector(valCol)}</div>
+                    <div className='mx-2 my-1'>{makeTextVector(valCol)}</div>
+                </div>
+                <div className='text-sm mt-2 mb-1 text-gray-600'>{i18next.t('wt.selfAttn.queryProcess')}</div>
+                <div className='font-mono flex items-center'>
+                    <div className='flex items-center'>Q: <div className='mx-2 my-1'>{makeTextVector(qCol)}</div></div>
+                </div>
+                <div className='font-mono flex items-center -ml-2 mt-2'>
+                    <div className='flex items-center mx-2'>w0 = <div className='m-1'>{makeTextVector(qCol)}</div>.<div className='m-1'>{makeTextVector(keyCol)}</div></div>
+                    <div className='flex items-center mx-2'>w1 = <div className='m-1'>{makeTextVector(qCol)}</div>.<div className='m-1'>{makeTextVector(keyCol)}</div></div>
+                    <div className='flex items-center mx-2'>w2 = <div className='m-1'>{makeTextVector(qCol)}</div>.<div className='m-1'>{makeTextVector(keyCol)}</div></div>
+                </div>
+                <div className='font-mono flex items-center my-2'>
+                    [w0n, w1n, w2n] =&nbsp;<span className='italic'>{i18next.t('wt.selfAttn.normalizationFn')}</span>([w0, w1, w2])
+                </div>
+                <div className='font-mono flex items-center'>
+                    {i18next.t('wt.selfAttn.resultEq')}{' '}
+                    w0n * <div className='ml-2 mr-2 my-1'>{makeTextVector(valCol)}</div>&nbsp;+&nbsp;
+                    w1n * <div className='ml-2 mr-2 my-1'>{makeTextVector(valCol)}</div>&nbsp;+&nbsp;
+                    w2n * <div className='ml-2 mr-2 my-1'>{makeTextVector(valCol)}</div>
+                </div>
 
-En el caso de la autoatención, en lugar de devolver una sola entrada, devolvemos una combinación ponderada
-de las entradas. Para hallar esa ponderación, calculamos un producto punto entre un vector Q y cada uno
-de los vectores K. Normalizamos esa ponderación, antes de multiplicarla finalmente por el
-vector V correspondiente y sumarlo todo.
-
-${embedInline((() => {
-    let keyCol = dimStyleColor(DimStyle.Intermediates);
-    let valCol = dimStyleColor(DimStyle.A);
-    let qCol = dimStyleColor(DimStyle.Aggregates);
-
-    return <div className='ml-4'>
-        <div className='mt-1 text-center italic'>Autoatención</div>
-        <div className='text-sm mt-2 mb-1 text-gray-600'>Tabla de búsqueda:</div>
-        <div className='font-mono flex items-center'>K:
-            <div className='mx-2 my-1'>{makeTextVector(keyCol)}</div>
-            <div className='mx-2 my-1'>{makeTextVector(keyCol)}</div>
-            <div className='mx-2 my-1'>{makeTextVector(keyCol)}</div>
-        </div>
-        <div className='font-mono flex items-center'>V:
-            <div className='mx-2 my-1'>{makeTextVector(valCol)}</div>
-            <div className='mx-2 my-1'>{makeTextVector(valCol)}</div>
-            <div className='mx-2 my-1'>{makeTextVector(valCol)}</div>
-        </div>
-        <div className='text-sm mt-2 mb-1 text-gray-600'>Proceso de consulta:</div>
-        <div className='font-mono flex items-center'>
-            <div className='flex items-center'>Q: <div className='mx-2 my-1'>{makeTextVector(qCol)}</div></div>
-        </div>
-        <div className='font-mono flex items-center -ml-2 mt-2'>
-            <div className='flex items-center mx-2'>w0 = <div className='m-1'>{makeTextVector(qCol)}</div>.<div className='m-1'>{makeTextVector(keyCol)}</div></div>
-            <div className='flex items-center mx-2'>w1 = <div className='m-1'>{makeTextVector(qCol)}</div>.<div className='m-1'>{makeTextVector(keyCol)}</div></div>
-            <div className='flex items-center mx-2'>w2 = <div className='m-1'>{makeTextVector(qCol)}</div>.<div className='m-1'>{makeTextVector(keyCol)}</div></div>
-        </div>
-        <div className='font-mono flex items-center my-2'>
-            [w0n, w1n, w2n] =&nbsp;<span className='italic'>normalización</span>([w0, w1, w2])
-        </div>
-        <div className='font-mono flex items-center'>
-            resultado =
-            w0n * <div className='ml-2 mr-2 my-1'>{makeTextVector(valCol)}</div>&nbsp;+&nbsp;
-            w1n * <div className='ml-2 mr-2 my-1'>{makeTextVector(valCol)}</div>&nbsp;+&nbsp;
-            w2n * <div className='ml-2 mr-2 my-1'>{makeTextVector(valCol)}</div>
-        </div>
-
-    </div>;
-})())}
-
-Para un ejemplo más concreto, veamos la 6.ª columna (${c_dimRef('t = 5', DimStyle.T)}), desde la cual
-realizaremos la consulta:`;
+            </div>;
+        })()),
+        c_dimRef('t = 5', DimStyle.T),
+    ]);
     breakAfter();
 
     let t_focusQKVCols = afterTime(null, 1.0);
 
     breakAfter();
-// It would like to find relevant information from other columns and extract their values. The other
-// columns each have a K (key) vector, which represents the information that that column has, and our
-// Q (query) vector is what information is relevant to us.
-    commentary(wt)`
-Las entradas {K, V} de nuestra búsqueda son las 6 columnas anteriores, y el valor Q corresponde al instante actual.
-
-Primero calculamos el producto punto entre el ${c_blockRef('vector Q', head2.qBlock)} de la columna actual (${c_dimRef('t = 5', DimStyle.T)}) y los ${c_blockRef('vectores K', head2.kBlock)}
-de cada una de esas columnas previas. Luego estos valores se almacenan en la fila correspondiente (${c_dimRef('t = 5', DimStyle.T)})
-de la ${c_blockRef('matriz de atención', head2.attnMtx)}.`;
+    wtCommentary(wt, 'wt.selfAttn.c5', [
+        c_blockRef(i18next.t('wt.selfAttn.qVector'), head2.qBlock),
+        c_dimRef('t = 5', DimStyle.T),
+        c_blockRef(i18next.t('wt.selfAttn.kVectors'), head2.kBlock),
+        c_dimRef('t = 5', DimStyle.T),
+        c_blockRef(i18next.t('wt.selfAttn.attnMtx'), head2.attnMtx),
+    ]);
     breakAfter();
 
     let t_processAttnRow = afterTime(null, 3.0);
 
     breakAfter();
-    commentary(wt)`
-Estos productos punto son una forma de medir la similitud entre los dos vectores. Si son muy
-similares, el producto punto será grande. Si son muy diferentes, el producto punto será pequeño o
-negativo.
-
-La idea de usar la consulta únicamente contra claves pasadas hace que esto sea autoatención _causal_. Es decir,
-los tokens no pueden "ver hacia el futuro".
-
-Otro elemento es que, después de calcular el producto punto, dividimos por sqrt(${c_dimRef('A', DimStyle.A)}), donde
-${c_dimRef('A', DimStyle.A)} es la longitud de los vectores Q/K/V. Este escalado se realiza para evitar que los valores grandes
-dominen la normalización (softmax) en el siguiente paso.
-
-Pasaremos por alto en gran medida la operación softmax (descrita más adelante); basta decir que cada fila se normaliza para que sume
-1.`;
+    wtCommentary(wt, 'wt.selfAttn.c6', [
+        c_dimRef('A', DimStyle.A),
+        c_dimRef('A', DimStyle.A),
+    ]);
     breakAfter();
 
     let t_processAttnSmAggRow = afterTime(null, 1.0);
     let t_processAttnSmRow = afterTime(null, 2.0);
 
     breakAfter();
-    commentary(wt)`
-Finalmente, podemos producir el vector de salida para nuestra columna (${c_dimRef('t = 5', DimStyle.T)}). Observamos la fila (${c_dimRef('t = 5', DimStyle.T)}) de la
-${c_blockRef('matriz de autoatención normalizada', head2.attnMtxSm)} y, para cada elemento, multiplicamos elemento a elemento el ${c_blockRef('vector V', head2.vBlock)} correspondiente de las
-otras columnas.`;
+    wtCommentary(wt, 'wt.selfAttn.c7', [
+        c_dimRef('t = 5', DimStyle.T),
+        c_dimRef('t = 5', DimStyle.T),
+        c_blockRef(i18next.t('wt.selfAttn.normSelfAttnMtx'), head2.attnMtxSm),
+        c_blockRef(i18next.t('wt.selfAttn.vVector'), head2.vBlock),
+    ]);
     breakAfter();
 
     let t_zoomVOutput = afterTime(null, 0.4, 0.5);
@@ -206,11 +171,7 @@ otras columnas.`;
     let t_finalizeVOutput = afterTime(null, 0.5, 0.5);
 
     breakAfter();
-    commentary(wt)`
-Luego podemos sumarlos para producir el vector de salida. Así, el vector de salida estará dominado por
-los vectores V de las columnas que tienen puntuaciones altas.
-
-Ahora que conocemos el proceso, ejecutémoslo para todas las columnas.`;
+    wtCommentary(wt, 'wt.selfAttn.c8');
 
     breakAfter();
 
@@ -219,12 +180,7 @@ Ahora que conocemos el proceso, ejecutémoslo para todas las columnas.`;
     let t_processRemain = afterTime(null, 8.0);
 
     breakAfter();
-    commentary(wt)`
-Y ese es el proceso para una cabeza de la capa de autoatención. Así que el objetivo principal de la autoatención es
-que cada columna busca encontrar información relevante en otras columnas y extraer sus valores, y lo
-hace comparando su vector _query_ (consulta) con las _keys_ (claves) de esas otras columnas. Con la restricción adicional
-de que solo puede mirar hacia el pasado.
-`;
+    wtCommentary(wt, 'wt.selfAttn.c9');
 
 // Running this process for all the columns produces our self-attention matrix, which is a square
 // matrix, T x T, and due to the causal nature of the process, is a lower triangular matrix.

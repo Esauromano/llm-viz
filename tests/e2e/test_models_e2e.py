@@ -56,10 +56,27 @@ def main() -> None:
         page.get_by_text("GPT-2 (small)", exact=True).wait_for(timeout=20000)
         page.wait_for_timeout(1200)
 
-        btn_start = page.get_by_role("button", name="Comenzar")
+        btn_start = page.get_by_role("button", name="Get Started").or_(page.get_by_role("button", name="Comenzar"))
         if btn_start.count() > 0 and btn_start.first.is_visible():
             btn_start.first.click()
             page.wait_for_timeout(400)
+
+        # Verificar cambio multi-idioma EN <-> ES via react-i18next
+        page.locator('[data-lang="en"]').click()
+        page.wait_for_timeout(500)
+        assert page.get_by_text("View All (1:1)", exact=True).is_visible()
+        assert page.get_by_text("Chapter: Overview", exact=False).is_visible()
+        assert "Welcome to the walkthrough of the GPT large language model!" in page.inner_text("body")
+        en_shot = OUT_DIR / "00a_lang_en.png"
+        page.screenshot(path=str(en_shot))
+        print(f"OK Lang EN -> {en_shot.name}")
+
+        page.locator('[data-lang="es"]').click()
+        page.wait_for_timeout(500)
+        assert page.get_by_text("Ver todos (1:1)", exact=True).is_visible()
+        assert page.get_by_text("Capítulo: Resumen", exact=False).is_visible()
+        assert "¡Bienvenido al recorrido interactivo" in page.inner_text("body")
+        print("OK Lang ES switched cleanly")
 
         canvas = page.locator("canvas").first
         box = canvas.bounding_box()

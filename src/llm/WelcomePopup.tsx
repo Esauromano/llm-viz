@@ -11,6 +11,7 @@ import { ModalWindow } from '@/src/utils/Portal';
 import s from './WelcomePopup.module.scss';
 import { TocDiagram } from './components/TocDiagram';
 import { Subscriptions, useSubscriptions } from '../utils/hooks';
+import { useTranslation } from 'react-i18next';
 
 interface IWelcomePopupLS {
     visible: boolean;
@@ -23,6 +24,7 @@ function hydrateWelcomePopupLS(a?: Partial<IWelcomePopupLS>) {
 }
 
 export const WelcomePopup: React.FC<{}> = () => {
+    const { t } = useTranslation();
     let ctx = useContext(WelcomeContext);
     useSubscriptions(ctx.subscriptions);
     let [welcomeState, setWelcomeState] = useLocalStorageState('welcome-popup', hydrateWelcomePopupLS);
@@ -53,7 +55,7 @@ export const WelcomePopup: React.FC<{}> = () => {
 
     return <ModalWindow className={s.modalWindow} backdropClassName={s.modalWindowBackdrop} onBackdropClick={hide}>
         <div className={s.header}>
-            <div className={s.title}>¡Bienvenido al Visualizador 3D de LLMs!</div>
+            <div className={s.title}>{t('welcome.title')}</div>
         </div>
         <div className={s.body}>
             {/* <div className={s.image}>
@@ -63,13 +65,13 @@ export const WelcomePopup: React.FC<{}> = () => {
                 <TocDiagram activePhase={null} onEnterPhase={hide} />
             </div>
             <div className={s.text}>
-                <p>Visualización 3D interactiva de un Transformer / LLM (GPT clásico + arquitecturas modernas como Qwen3 y Llama).</p>
-                <p>Incluye explicación guiada en español con narración por voz sincronizada al dar Play, inspector matemático por bloque, calculadora de VRAM/KV-Cache para Mac 24 GB y pruebas con tu servidor local en <code>:3083</code>.</p>
-                <p>Haz clic en cualquier bloque del diagrama o presiona <b>Play / Continuar</b> para iniciar el recorrido.</p>
+                <p>{t('welcome.p1')}</p>
+                <p>{t('welcome.p2')}</p>
+                <p>{t('welcome.p3')}</p>
             </div>
         </div>
         <div className={s.footer}>
-            <button className={s.button} onClick={hide}>Comenzar</button>
+            <button className={s.button} onClick={hide}>{t('welcome.getStarted')}</button>
         </div>
     </ModalWindow>;
 };
@@ -86,9 +88,10 @@ class WelcomeManager {
 let WelcomeContext = createContext(new WelcomeManager());
 
 export const InfoButton: React.FC<{}> = () => {
+    const { t } = useTranslation();
     let ctx = useContext(WelcomeContext);
 
-    return <div onClick={() => ctx.showWelcomeDialog()} className={s.infoBtn}>
+    return <div onClick={() => ctx.showWelcomeDialog()} className={s.infoBtn} title={t('header.infoTitle')}>
         <FontAwesomeIcon icon={faCircleQuestion} />
     </div>;
 };

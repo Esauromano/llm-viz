@@ -13,6 +13,7 @@ import { TocDiagram } from './components/TocDiagram';
 import { BlockText, DimensionText } from './components/CommentaryHelpers';
 import { useRequestAnimationFrame } from '../utils/hooks';
 import { sharedVoiceNarrator } from './components/VoiceNarrator';
+import { useTranslation } from 'react-i18next';
 
 export function jumpToPhase(wt: IWalkthrough, phaseId: Phase) {
     wt.time = 0;
@@ -48,6 +49,7 @@ export function jumpPhase(wt: IWalkthrough, phaseDelta: number) {
 }
 
 export const Commentary: React.FC = () => {
+    const { t, i18n } = useTranslation();
     let progState = useProgramState();
     let [parasEl, setParasEl] = React.useState<HTMLDivElement | null>(null);
     let wt = progState.walkthrough;
@@ -72,7 +74,7 @@ export const Commentary: React.FC = () => {
 
     useEffect(() => {
         const refreshVoices = () => {
-            setVoices(sharedVoiceNarrator.getAvailableVoices());
+            setVoices(sharedVoiceNarrator.getAvailableVoices(i18n.language));
         };
         refreshVoices();
         let unsub = sharedVoiceNarrator.subscribe(() => {
@@ -88,7 +90,16 @@ export const Commentary: React.FC = () => {
             }
             sharedVoiceNarrator.stop();
         };
-    }, []);
+    }, [i18n.language]);
+
+    useEffect(() => {
+        sharedVoiceNarrator.stop();
+        lastSpokenKeyRef.current = '';
+        setVoiceUri('');
+        setVoices(sharedVoiceNarrator.getAvailableVoices(i18n.language));
+        progState.markDirty();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [i18n.language]);
 
     function handleKeyDown(ev: React.KeyboardEvent) {
         if (ev.key === ' ') {
@@ -308,13 +319,14 @@ export const Commentary: React.FC = () => {
         let el = parasEl.querySelector(`[data-nid="${nid}"]`) as HTMLElement | null;
         let text = el?.innerText?.trim() ?? '';
         if (!text) return;
-        let key = `${wt.phase}:${nid}`;
+        let key = `${i18n.language}:${wt.phase}:${nid}`;
         if (!force && lastSpokenKeyRef.current === key) {
             return;
         }
         lastSpokenKeyRef.current = key;
         sharedVoiceNarrator.speak(text, {
             rate: voiceRateRef.current,
+            lang: i18n.language,
             preferredVoiceUri: voiceUriRef.current || undefined,
             onDone: () => {
                 if (!voiceEnabledRef.current || !autoAdvanceRef.current) return;
@@ -362,11 +374,11 @@ export const Commentary: React.FC = () => {
 
     return <>
         <div className={s.chapterControls}>
-            <button className={clsx(s.btn, s.prevNextBtn)} onClick={() => handlePhaseDeltaClick(-1)} title="Capítulo anterior">
+            <button className={clsx(s.btn, s.prevNextBtn)} onClick={() => handlePhaseDeltaClick(-1)} title={t('controls.prevChapterTitle')}>
                 <FontAwesomeIcon icon={faChevronLeft} />
             </button>
-            <div className={s.chapterTitle}>Capítulo: {phase.title}</div>
-            <button className={clsx(s.btn, s.prevNextBtn)} onClick={() => handlePhaseDeltaClick(1)} title="Siguiente capítulo">
+            <div className={s.chapterTitle}>{t('controls.chapterPrefix', { title: t(`phases.${Phase[phase.id]}`) })}</div>
+            <button className={clsx(s.btn, s.prevNextBtn)} onClick={() => handlePhaseDeltaClick(1)} title={t('controls.nextChapterTitle')}>
                 <FontAwesomeIcon icon={faChevronRight} />
             </button>
         </div>
@@ -385,23 +397,23 @@ export const Commentary: React.FC = () => {
                         speakNodeById(activeCommentaryNid, true);
                     }
                 }}
-                title="Activar o silenciar la explicación por voz"
+                title={t('controls.voiceToggleTitle')}
             >
                 <FontAwesomeIcon icon={voiceEnabled ? faVolumeHigh : faVolumeXmark} />
-                <span>{voiceEnabled ? (isSpeaking ? 'Hablando…' : 'Voz ON') : 'Voz OFF'}</span>
+                <span>{voiceEnabled ? (isSpeaking ? t('controls.voiceSpeaking') : t('controls.voiceOn')) : t('controls.voiceOff')}</span>
             </button>
             <button
                 className="px-2 py-1 rounded bg-white border border-slate-300 hover:bg-blue-100 cursor-pointer font-medium"
                 onClick={() => speakNodeById(activeCommentaryNid, true)}
-                title="Leer en voz alta el bloque actual"
+                title={t('controls.readBlockTitle')}
             >
-                Leer bloque
+                {t('controls.readBlock')}
             </button>
             <select
                 className="px-1.5 py-1 rounded bg-white border border-slate-300 text-xs"
                 value={voiceRate}
                 onChange={e => setVoiceRate(parseFloat(e.target.value))}
-                title="Velocidad de narración"
+                title={t('controls.voiceRateTitle')}
             >
                 <option value={0.95}>0.95x</option>
                 <option value={1.1}>1.1x</option>
@@ -413,9 +425,9 @@ export const Commentary: React.FC = () => {
                     className="px-1.5 py-1 rounded bg-white border border-slate-300 text-xs max-w-[125px] truncate"
                     value={voiceUri}
                     onChange={e => setVoiceUri(e.target.value)}
-                    title="Seleccionar voz del navegador"
+                    title={t('controls.voiceSelectTitle')}
                 >
-                    <option value="">Voz ES (Auto)</option>
+                    <option value="">{t('controls.voiceAutoLabel')}</option>
                     {voices.slice(0, 20).map(v => (
                         <option key={v.voiceURI} value={v.voiceURI}>
                             {v.name} ({v.lang})
@@ -423,13 +435,13 @@ export const Commentary: React.FC = () => {
                     ))}
                 </select>
             )}
-            <label className="flex items-center gap-1 ml-auto cursor-pointer select-none" title="Avanzar automáticamente al siguiente paso al terminar de hablar">
+            <label className="flex items-center gap-1 ml-auto cursor-pointer select-none" title={t('controls.autoAdvanceTitle')}>
                 <input
                     type="checkbox"
                     checked={autoAdvance}
                     onChange={e => setAutoAdvance(e.target.checked)}
                 />
-                <span>Auto-avanzar</span>
+                <span>{t('controls.autoAdvance')}</span>
             </label>
         </div>
         <div className={s.walkthroughViewport}>
@@ -451,10 +463,10 @@ export const Commentary: React.FC = () => {
         <div className={s.controls}>
             <button className={clsx(s.btn, "flex-[2] bg-blue-300 border border-blue-600 hover:bg-blue-400 flex items-center justify-center gap-2")} onClick={handleContinueClick}>
                 <FontAwesomeIcon icon={wt.running ? faPause : faPlay} />
-                <div>{wt.running ? 'Pausar' : 'Play / Continuar'}</div>
+                <div>{wt.running ? t('controls.pause') : t('controls.playContinue')}</div>
             </button>
             <button className={clsx(s.btn, "ml-4 min-w-[100px] bg-white border border-blue-600 hover:bg-blue-200")} onClick={handleAdvanceClick}>
-                <div>Saltar paso</div>
+                <div>{t('controls.skipStep')}</div>
             </button>
         </div>
     </>;
@@ -688,10 +700,11 @@ const SpaceToContinueHint: React.FC<{
     top: number;
     onClick: React.MouseEventHandler,
 }> = ({ top, onClick }) => {
+    const { t } = useTranslation();
 
     return <div className={"absolute flex justify-center pointer-events-none top-0 left-0 right-0"} style={{ top, transform: `translateY(20px)` }}>
         <div className={"flex-shrink py-2 px-4 bg-blue-200 shadow-md rounded-3xl pointer-events-auto text-black cursor-pointer"} onClick={onClick}>
-             Presiona <span className={s.key}>Espacio</span> o haz clic para continuar
+             {t('controls.spaceHintPrefix')}<span className={s.key}>{t('controls.spaceKey')}</span>{t('controls.spaceHintSuffix')}
         </div>
     </div>;
 }

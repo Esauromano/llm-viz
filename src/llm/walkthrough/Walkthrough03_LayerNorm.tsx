@@ -7,7 +7,8 @@ import { lerp } from "@/src/utils/math";
 import { Dim, Vec3 } from "@/src/utils/vector";
 import { Phase } from "./Walkthrough";
 import { processUpTo, startProcessBefore } from "./Walkthrough00_Intro";
-import { commentary, DimStyle, IWalkthroughArgs, moveCameraTo, setInitialCamera } from "./WalkthroughTools";
+import { DimStyle, IWalkthroughArgs, moveCameraTo, setInitialCamera, wtCommentary } from "./WalkthroughTools";
+import i18next from "@/src/i18n/config";
 
 export function walkthrough03_LayerNorm(args: IWalkthroughArgs) {
     let { walkthrough: wt, layout, state, tools: { afterTime, c_str, c_blockRef, c_dimRef, breakAfter, cleanup } } = args;
@@ -22,12 +23,9 @@ export function walkthrough03_LayerNorm(args: IWalkthroughArgs) {
     setInitialCamera(state, new Vec3(-6.680, 0.000, -65.256), new Vec3(281.000, 9.000, 2.576));
     wt.dimHighlightBlocks = [layout.residual0, ...ln.cubes];
 
-    commentary(wt, null, 0)`
-
-La matriz de ${c_blockRef('_embedding de entrada_', state.layout.residual0)} de la sección anterior es la entrada a nuestro primer bloque Transformer.
-
-El primer paso en el bloque Transformer es aplicar _normalización de capa_ (layer normalization) a esta matriz. Esta es una
-operación que normaliza por separado los valores de cada columna de la matriz.`;
+    wtCommentary(wt, 'wt.layerNorm.c0', [
+        c_blockRef(i18next.t('wt.layerNorm.inputEmbedding'), state.layout.residual0),
+    ], null, 0);
     breakAfter();
 
     let t_moveCamera = afterTime(null, 1.0);
@@ -36,11 +34,9 @@ operación que normaliza por separado los valores de cada columna de la matriz.`
     let t_moveCameraClose = afterTime(null, 0.5);
 
     breakAfter();
-    commentary(wt)`
-La normalización es un paso importante en el entrenamiento de redes neuronales profundas y ayuda a mejorar la
-estabilidad del modelo durante el entrenamiento.
-
-Podemos considerar cada columna por separado, así que centrémonos en la 4.ª columna (${c_dimRef('t = 3', DimStyle.T)}) por ahora.`;
+    wtCommentary(wt, 'wt.layerNorm.c1', [
+        c_dimRef('t = 3', DimStyle.T),
+    ]);
 
     breakAfter();
     let t_focusColumn = afterTime(null, 0.5);
@@ -48,9 +44,10 @@ Podemos considerar cada columna por separado, así que centrémonos en la 4.ª c
     // mu ascii: \u03bc
     // sigma ascii: \u03c3
     breakAfter();
-    commentary(wt)`
-El objetivo es hacer que el valor promedio de la columna sea igual a 0 y la desviación estándar igual a 1. Para ello,
-calculamos ambas cantidades (${c_blockRef('media (\u03bc)', ln.lnAgg1)} y ${c_blockRef('desv. est. (\u03c3)', ln.lnAgg2)}) para la columna, luego restamos el promedio y dividimos por la desviación estándar.`;
+    wtCommentary(wt, 'wt.layerNorm.c2', [
+        c_blockRef(i18next.t('wt.layerNorm.mean'), ln.lnAgg1),
+        c_blockRef(i18next.t('wt.layerNorm.stdDev'), ln.lnAgg2),
+    ]);
 
     breakAfter();
 
@@ -60,14 +57,13 @@ calculamos ambas cantidades (${c_blockRef('media (\u03bc)', ln.lnAgg1)} y ${c_bl
     // 1e-5 as 1x10^-5, but with superscript: 1x10<sup>-5</sup>
 
     breakAfter();
-    commentary(wt)`
-La notación que usamos aquí es E[x] para el promedio y Var[x] para la varianza (de la columna de longitud ${c_dimRef('C', DimStyle.C)}). La
-varianza es simplemente la desviación estándar al cuadrado. El término épsilon (ε = ${<>1&times;10<sup>-5</sup></>}) está ahí para evitar la división por cero.
-
-Calculamos y almacenamos estos valores en nuestra capa de agregación, ya que los aplicamos a todos los valores de la columna.
-
-Finalmente, una vez que tenemos los valores normalizados, multiplicamos cada elemento de la columna por un
-${c_blockRef('peso (\u03b3)', ln.lnSigma)} aprendido y luego sumamos un valor de ${c_blockRef('sesgo (β)', ln.lnMu)}, lo que da como resultado nuestros ${c_blockRef('valores normalizados', ln.lnResid)}.`;
+    wtCommentary(wt, 'wt.layerNorm.c3', [
+        c_dimRef('C', DimStyle.C),
+        <>1&times;10<sup>-5</sup></>,
+        c_blockRef(i18next.t('wt.layerNorm.weightGamma'), ln.lnSigma),
+        c_blockRef(i18next.t('wt.layerNorm.biasBeta'), ln.lnMu),
+        c_blockRef(i18next.t('wt.layerNorm.normalizedValues'), ln.lnResid),
+    ]);
 
     breakAfter();
 
@@ -76,10 +72,10 @@ ${c_blockRef('peso (\u03b3)', ln.lnSigma)} aprendido y luego sumamos un valor de
     let t_colSequence = afterTime(null, 2.0);
 
     breakAfter();
-    commentary(wt)`
-Ejecutamos esta operación de normalización en cada columna de la ${c_blockRef('matriz de embedding de entrada', layout.residual0)}, y el resultado es
-el ${c_blockRef('embedding de entrada normalizado', ln.lnResid)}, que ya está listo para pasar a la capa de Autoatención (Self-Attention).
-`;
+    wtCommentary(wt, 'wt.layerNorm.c4', [
+        c_blockRef(i18next.t('wt.layerNorm.inputEmbedMtx'), layout.residual0),
+        c_blockRef(i18next.t('wt.layerNorm.normalizedInputEmbed'), ln.lnResid),
+    ]);
 
     breakAfter();
     let t_cleanupSplits = afterTime(null, 0.5);

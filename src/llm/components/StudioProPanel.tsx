@@ -8,6 +8,9 @@ import { useProgramState } from '../Sidebar';
 import { BlKDepSpecial, IBlkDef } from '../GptModelLayout';
 import { focusModelExample } from '../Program';
 import { sharedVoiceNarrator } from './VoiceNarrator';
+import { useTranslation } from 'react-i18next';
+import { TFunction } from 'i18next';
+import { getLangMeta } from '@/src/i18n/config';
 
 interface IArchPreset {
     id: string;
@@ -82,67 +85,66 @@ function computeDemoAttention(tokens: string[], headMode: number) {
     return matrix;
 }
 
-function describeSpecialOp(blk: IBlkDef): { title: string; eq: string; desc: string } {
+function describeSpecialOp(blk: IBlkDef, t: TFunction): { title: string; eq: string; desc: string } {
     let special = blk.deps?.special;
     if (special === BlKDepSpecial.Attention) {
         return {
-            title: 'Autoatención ponderada (Softmax · V)',
+            title: t('studio.ops.attnTitle'),
             eq: 'O[t, d] = Σ_s Softmax(Q·Kᵀ / √d_k)[t, s] · V[s, d]',
-            desc: 'Combina los vectores Value (V) de tokens previos usando los pesos de atención ya normalizados.',
+            desc: t('studio.ops.attnDesc'),
         };
     }
     if (special === BlKDepSpecial.Softmax || special === BlKDepSpecial.SoftmaxAggExp || special === BlKDepSpecial.SoftmaxAggMax) {
         return {
-            title: 'Softmax numérico estable (exp + normalización)',
+            title: t('studio.ops.softmaxTitle'),
             eq: 'p_i = exp(x_i - max(x)) / Σ_j exp(x_j - max(x))',
-            desc: 'Convierte puntajes crudos (o logits) en probabilidades entre 0 y 1 que suman exactamente 1.0.',
+            desc: t('studio.ops.softmaxDesc'),
         };
     }
     if (special === BlKDepSpecial.LayerNorm || special === BlKDepSpecial.LayerNormMu || special === BlKDepSpecial.LayerNormSigma) {
         return {
-            title: 'Normalización por vector (LayerNorm / RMSNorm)',
+            title: t('studio.ops.normTitle'),
             eq: 'LayerNorm: γ·(x - μ)/σ + β  |  RMSNorm (Qwen3): γ · x / √(mean(x²) + ε)',
-            desc: 'Estabiliza la magnitud de cada vector columna antes de entrar a Atención o MLP.',
+            desc: t('studio.ops.normDesc'),
         };
     }
     if (special === BlKDepSpecial.Gelu) {
         return {
-            title: 'Activación no lineal MLP (GELU clásico / SwiGLU moderno)',
+            title: t('studio.ops.geluTitle'),
             eq: 'GELU(x) ≈ 0.5x(1 + tanh(√(2/π)(x + 0.044715x³)))  |  SwiGLU: SiLU(W_g x) ⊙ W_u x',
-            desc: 'Filtra e introduce no linealidad en la capa expandida (4C) del bloque Feed-Forward.',
+            desc: t('studio.ops.geluDesc'),
         };
     }
     if (special === BlKDepSpecial.InputEmbed) {
         return {
-            title: 'Tabla de Embeddings (Token + Posición / RoPE)',
-            eq: 'X[t] = E_token[id_t] + E_pos[t]   (en Qwen3/Llama: RoPE rota Q y K)',
-            desc: 'Mapea cada ID discreto del vocabulario a un vector denso continuo de dimensión C.',
+            title: t('studio.ops.embedTitle'),
+            eq: 'X[t] = E_token[id_t] + E_pos[t]   (Qwen3/Llama: RoPE Q & K)',
+            desc: t('studio.ops.embedDesc'),
         };
     }
     if (blk.deps?.dot) {
         return {
-            title: 'Multiplicación Matriz × Vector (Producto Punto)',
+            title: t('studio.ops.dotTitle'),
             eq: 'Y[x, y] = Σ_i W[i, y] · X[x, i] + bias[y]',
-            desc: 'Cada celda resulta del producto punto entre una fila de pesos W y una columna de activaciones.',
+            desc: t('studio.ops.dotDesc'),
         };
     }
     if (blk.deps?.add?.length) {
         return {
-            title: 'Conexión Residual (Skip Connection)',
-            eq: 'Residual_nuevo = Residual_anterior + Δ_subcapa',
-            desc: 'Suma directamente la salida de Atención o MLP al flujo principal para conservar gradientes.',
+            title: t('studio.ops.addTitle'),
+            eq: 'Residual_new = Residual_prev + Δ_sublayer',
+            desc: t('studio.ops.addDesc'),
         };
     }
     return {
-        title: blk.t === 'w' ? 'Tensor de Pesos Aprendidos (W)' : 'Tensor de Activaciones Intermedias',
-        eq: `Forma (${blk.cx} × ${blk.cy} × ${blk.cz})`,
-        desc: blk.t === 'w'
-            ? 'Parámetros entrenados fijos durante inferencia (en Q4_K_M ocupan ~4.8 bits/peso).'
-            : 'Activaciones calculadas al vuelo para los tokens de entrada actuales.',
+        title: blk.t === 'w' ? t('studio.ops.weightTitle') : t('studio.ops.actTitle'),
+        eq: t(blk.t === 'w' ? 'studio.ops.weightEq' : 'studio.ops.actEq', { cx: blk.cx, cy: blk.cy, cz: blk.cz }),
+        desc: blk.t === 'w' ? t('studio.ops.weightDesc') : t('studio.ops.actDesc'),
     };
 }
 
 export const StudioProPanel: React.FC = () => {
+    const { t, i18n } = useTranslation();
     const progState = useProgramState();
     const [open, setOpen] = useState(false);
     const [tab, setTab] = useState<StudioTab>('arch');
@@ -155,7 +157,7 @@ export const StudioProPanel: React.FC = () => {
     );
 
     // Tab 2: Live Prompt + Attention + :3083 proxy
-    const [promptText, setPromptText] = useState('La capital de Guerrero es');
+    const [promptText, setPromptText] = useState('Sort: C B A');
     const [headMode, setHeadMode] = useState(0);
     const [hoverAttnCell, setHoverAttnCell] = useState<{ i: number; j: number; w: number } | null>(null);
     const [localBaseUrl, setLocalBaseUrl] = useState('http://127.0.0.1:3083/v1');
@@ -216,8 +218,7 @@ export const StudioProPanel: React.FC = () => {
                 messages: [
                     {
                         role: 'system',
-                        content:
-                            'Responde de forma clara, técnica y breve en español (máximo 140 palabras) para explicar o completar el prompt mostrado en el visualizador Transformer.',
+                        content: t('studio.systemPromptInfer'),
                     },
                     { role: 'user', content: promptText },
                 ],
@@ -253,7 +254,7 @@ export const StudioProPanel: React.FC = () => {
                 latencyMs,
             });
         } catch (err: any) {
-            setInferResult({ error: err?.message ?? 'No se pudo conectar con llama-server :3083' });
+            setInferResult({ error: err?.message ?? t('studio.connectError') });
         } finally {
             setInferLoading(false);
         }
@@ -281,17 +282,20 @@ export const StudioProPanel: React.FC = () => {
 
     const hoverTarget = progState.display?.hoverTarget;
     const hoverBlk = hoverTarget?.mainCube;
-    const hoverOp = hoverBlk ? describeSpecialOp(hoverBlk) : null;
+    const hoverOp = hoverBlk ? describeSpecialOp(hoverBlk, t) : null;
+
+    const samplePrompts = t('studio.samplePrompts', { returnObjects: true }) as string[];
+    const langMeta = getLangMeta(i18n.language);
 
     if (!open) {
         return (
             <button
                 onClick={() => setOpen(true)}
                 className="absolute bottom-3 right-3 z-20 flex items-center gap-2 px-3.5 py-2 rounded-lg bg-slate-900 text-amber-300 border border-amber-500/50 shadow-lg hover:bg-slate-800 cursor-pointer text-xs font-bold tracking-wide"
-                title="Abrir mejoras modernas: Qwen3/Llama, Prompt Vivo :3083, VRAM 24GB e Inspector Matemático"
+                title={t('studio.openBtnTooltip')}
             >
                 <FontAwesomeIcon icon={faMicrochip} />
-                <span>Studio LLM Pro (Qwen · :3083 · VRAM · Math)</span>
+                <span>{t('studio.openBtnLabel')}</span>
             </button>
         );
     }
@@ -301,12 +305,12 @@ export const StudioProPanel: React.FC = () => {
             <div className="flex items-center justify-between px-4 py-2.5 bg-slate-900 border-b border-slate-800">
                 <div className="flex items-center gap-2">
                     <FontAwesomeIcon icon={faMicrochip} className="text-amber-400" />
-                    <span className="font-bold text-sm">Studio LLM Pro — Ecosistema Moderno</span>
+                    <span className="font-bold text-sm">{t('studio.panelTitle')}</span>
                 </div>
                 <button
                     onClick={() => setOpen(false)}
                     className="p-1.5 rounded hover:bg-slate-800 text-slate-300 cursor-pointer"
-                    title="Cerrar panel"
+                    title={t('studio.closePanel')}
                 >
                     <FontAwesomeIcon icon={faXmark} />
                 </button>
@@ -314,21 +318,21 @@ export const StudioProPanel: React.FC = () => {
 
             <div className="grid grid-cols-4 gap-1 p-1.5 bg-slate-900/80 border-b border-slate-800 text-xs">
                 {[
-                    { id: 'arch', label: 'Qwen / GQA', icon: faLayerGroup },
-                    { id: 'prompt', label: 'Prompt :3083', icon: faPlay },
-                    { id: 'vram', label: 'VRAM 24 GB', icon: faCalculator },
-                    { id: 'math', label: 'Inspector 3D', icon: faCode },
-                ].map(t => (
+                    { id: 'arch', label: t('studio.tabArch'), icon: faLayerGroup },
+                    { id: 'prompt', label: t('studio.tabPrompt'), icon: faPlay },
+                    { id: 'vram', label: t('studio.tabVram'), icon: faCalculator },
+                    { id: 'math', label: t('studio.tabMath'), icon: faCode },
+                ].map(tabItem => (
                     <button
-                        key={t.id}
-                        onClick={() => setTab(t.id as StudioTab)}
+                        key={tabItem.id}
+                        onClick={() => setTab(tabItem.id as StudioTab)}
                         className={clsx(
                             'py-1.5 px-2 rounded-md font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors',
-                            tab === t.id ? 'bg-amber-500 text-slate-950' : 'text-slate-300 hover:bg-slate-800'
+                            tab === tabItem.id ? 'bg-amber-500 text-slate-950' : 'text-slate-300 hover:bg-slate-800'
                         )}
                     >
-                        <FontAwesomeIcon icon={t.icon} />
-                        <span>{t.label}</span>
+                        <FontAwesomeIcon icon={tabItem.icon} />
+                        <span>{tabItem.label}</span>
                     </button>
                 ))}
             </div>
@@ -349,7 +353,7 @@ export const StudioProPanel: React.FC = () => {
                                             : 'bg-slate-900 border-slate-700 text-slate-300 hover:bg-slate-800'
                                     )}
                                 >
-                                    {p.name}
+                                    {t(`studio.presetNames.${p.id}`, { defaultValue: p.name })}
                                 </button>
                             ))}
                         </div>
@@ -357,9 +361,15 @@ export const StudioProPanel: React.FC = () => {
                         <div className="p-3 rounded-lg bg-slate-900 border border-slate-800 space-y-2">
                             <div className="flex items-center justify-between">
                                 <div>
-                                    <div className="text-sm font-bold text-amber-300">{selectedArch.name}</div>
+                                    <div className="text-sm font-bold text-amber-300">{t(`studio.presetNames.${selectedArch.id}`, { defaultValue: selectedArch.name })}</div>
                                     <div className="text-slate-400">
-                                        {selectedArch.nLayers} bloques · C={selectedArch.hiddenC} · Cabezas Q={selectedArch.nQHeads} · Cabezas KV={selectedArch.nKvHeads} · d_head={selectedArch.headDim}
+                                        {t('studio.blocksMeta', {
+                                            layers: selectedArch.nLayers,
+                                            hidden: selectedArch.hiddenC,
+                                            qHeads: selectedArch.nQHeads,
+                                            kvHeads: selectedArch.nKvHeads,
+                                            headDim: selectedArch.headDim,
+                                        })}
                                     </div>
                                 </div>
                                 {selectedArch.exampleIdx !== undefined && (
@@ -367,22 +377,22 @@ export const StudioProPanel: React.FC = () => {
                                         onClick={() => focusExampleIn3D(selectedArch.exampleIdx)}
                                         className="px-2.5 py-1 rounded bg-blue-600 hover:bg-blue-500 text-white font-semibold flex items-center gap-1 cursor-pointer"
                                     >
-                                        <span>Ver en 3D</span>
+                                        <span>{t('studio.viewIn3D')}</span>
                                         <FontAwesomeIcon icon={faChevronRight} />
                                     </button>
                                 )}
                             </div>
                             <div className="grid grid-cols-3 gap-2 pt-1">
                                 <div className="p-2 rounded bg-slate-950 border border-slate-800">
-                                    <div className="text-slate-400">Normalización</div>
+                                    <div className="text-slate-400">{t('studio.normLabel')}</div>
                                     <div className="font-bold text-emerald-300">{selectedArch.norm}</div>
                                 </div>
                                 <div className="p-2 rounded bg-slate-950 border border-slate-800">
-                                    <div className="text-slate-400">Posición</div>
+                                    <div className="text-slate-400">{t('studio.posLabel')}</div>
                                     <div className="font-bold text-sky-300">{selectedArch.posEnc}</div>
                                 </div>
                                 <div className="p-2 rounded bg-slate-950 border border-slate-800">
-                                    <div className="text-slate-400">MLP / FFN</div>
+                                    <div className="text-slate-400">{t('studio.mlpLabel')}</div>
                                     <div className="font-bold text-purple-300">{selectedArch.mlp}</div>
                                 </div>
                             </div>
@@ -390,43 +400,43 @@ export const StudioProPanel: React.FC = () => {
 
                         <div className="p-3 rounded-lg bg-slate-900 border border-slate-800 space-y-2">
                             <div className="font-bold text-slate-200">
-                                ¿Qué cambió del GPT clásico (3D base) a Qwen3 / Llama?
+                                {t('studio.diffHeading')}
                             </div>
                             <table className="w-full text-left border-collapse text-[11px]">
                                 <thead>
                                     <tr className="border-b border-slate-700 text-slate-400">
-                                        <th className="py-1">Componente</th>
-                                        <th className="py-1">GPT-2 / GPT-3 (bbycroft)</th>
-                                        <th className="py-1 text-emerald-300">Qwen3 / Llama Moderno</th>
+                                        <th className="py-1">{t('studio.colComponent')}</th>
+                                        <th className="py-1">{t('studio.colClassic')}</th>
+                                        <th className="py-1 text-emerald-300">{t('studio.colModern')}</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-slate-800">
                                     <tr>
-                                        <td className="py-1.5 font-semibold">Atención</td>
-                                        <td>MHA (cada Q tiene su propio K y V)</td>
-                                        <td className="text-emerald-200"><b>GQA</b> ({selectedArch.nQHeads} Q comparten {selectedArch.nKvHeads} KV → {(selectedArch.nQHeads / selectedArch.nKvHeads).toFixed(0)}× menos KV-cache)</td>
+                                        <td className="py-1.5 font-semibold">{t('studio.rowAttnLabel')}</td>
+                                        <td>{t('studio.rowAttnClassic')}</td>
+                                        <td className="text-emerald-200"><b>GQA</b> ({t('studio.rowAttnModern', { qHeads: selectedArch.nQHeads, kvHeads: selectedArch.nKvHeads, ratio: (selectedArch.nQHeads / selectedArch.nKvHeads).toFixed(0) })})</td>
                                     </tr>
                                     <tr>
-                                        <td className="py-1.5 font-semibold">Posición</td>
-                                        <td>Vector posicional sumado al inicio</td>
-                                        <td className="text-sky-200"><b>RoPE</b>: rota Q y K con sin/cos en cada capa</td>
+                                        <td className="py-1.5 font-semibold">{t('studio.rowPosLabel')}</td>
+                                        <td>{t('studio.rowPosClassic')}</td>
+                                        <td className="text-sky-200"><b>RoPE</b>: {t('studio.rowPosModern')}</td>
                                     </tr>
                                     <tr>
-                                        <td className="py-1.5 font-semibold">Norma</td>
-                                        <td>LayerNorm (resta media μ + varianza)</td>
-                                        <td className="text-amber-200"><b>RMSNorm</b> (sin μ ni β, más veloz en GPU)</td>
+                                        <td className="py-1.5 font-semibold">{t('studio.rowNormLabel')}</td>
+                                        <td>{t('studio.rowNormClassic')}</td>
+                                        <td className="text-amber-200"><b>RMSNorm</b> {t('studio.rowNormModern')}</td>
                                     </tr>
                                     <tr>
-                                        <td className="py-1.5 font-semibold">FFN / MLP</td>
-                                        <td>2 matrices + GELU</td>
-                                        <td className="text-purple-200"><b>SwiGLU</b>: 3 matrices (Gate ⊙ SiLU(Up) · Down)</td>
+                                        <td className="py-1.5 font-semibold">{t('studio.rowMlpLabel')}</td>
+                                        <td>{t('studio.rowMlpClassic')}</td>
+                                        <td className="text-purple-200"><b>SwiGLU</b>: {t('studio.rowMlpModern')}</td>
                                     </tr>
                                 </tbody>
                             </table>
 
-                            {/* Diagrama SVG compacto GQA */}
+                            {/* Compact GQA SVG diagram */}
                             <svg viewBox="0 0 420 96" className="w-full h-24 bg-slate-950 rounded border border-slate-800 p-1">
-                                <text x="10" y="16" fill="#94a3b8" fontSize="10" fontWeight="bold">Agrupación GQA ({selectedArch.nQHeads} cabezas Q → {selectedArch.nKvHeads} grupos KV):</text>
+                                <text x="10" y="16" fill="#94a3b8" fontSize="10" fontWeight="bold">{t('studio.gqaDiagramTitle', { qHeads: selectedArch.nQHeads, kvHeads: selectedArch.nKvHeads })}</text>
                                 {[0, 1, 2, 3, 4, 5, 6, 7].map(i => (
                                     <g key={i}>
                                         <rect x={14 + i * 48} y="26" width="38" height="20" rx="4" fill="#1e3a8a" stroke="#60a5fa" />
@@ -437,7 +447,7 @@ export const StudioProPanel: React.FC = () => {
                                 {[0, 1].map(g => (
                                     <g key={g}>
                                         <rect x={28 + g * 192} y="66" width="144" height="22" rx="5" fill="#065f46" stroke="#34d399" />
-                                        <text x={100 + g * 192} y="80" textAnchor="middle" fill="#d1fae5" fontSize="9.5" fontWeight="bold">KV Group {g} (K + V compartidos)</text>
+                                        <text x={100 + g * 192} y="80" textAnchor="middle" fill="#d1fae5" fontSize="9.5" fontWeight="bold">{t('studio.kvGroupLabel', { g })}</text>
                                     </g>
                                 ))}
                             </svg>
@@ -450,9 +460,9 @@ export const StudioProPanel: React.FC = () => {
                     <>
                         <div className="space-y-2 p-3 rounded-lg bg-slate-900 border border-slate-800">
                             <div className="flex items-center justify-between">
-                                <span className="font-bold text-slate-200">Prompt Interactivo</span>
+                                <span className="font-bold text-slate-200">{t('studio.promptHeading')}</span>
                                 <span className={clsx('px-2 py-0.5 rounded-full text-[10px] font-bold', localOnline ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-slate-800 text-slate-400')}>
-                                    {localOnline ? '🟢 llama-server :3083 activo' : '⚪ :3083 offline (modo matemático local)'}
+                                    {localOnline ? t('studio.serverOnline') : t('studio.serverOffline')}
                                 </span>
                             </div>
                             <textarea
@@ -460,10 +470,10 @@ export const StudioProPanel: React.FC = () => {
                                 rows={2}
                                 value={promptText}
                                 onChange={e => setPromptText(e.target.value)}
-                                placeholder="Escribe cualquier frase para ver tokens y atención causal..."
+                                placeholder={t('studio.promptPlaceholder')}
                             />
                             <div className="flex flex-wrap gap-1.5">
-                                {['Ordenar: C B A', 'La capital de Guerrero es', 'Explica KV-Cache en GQA'].map(sample => (
+                                {samplePrompts.map(sample => (
                                     <button
                                         key={sample}
                                         onClick={() => setPromptText(sample)}
@@ -474,7 +484,7 @@ export const StudioProPanel: React.FC = () => {
                                 ))}
                             </div>
                             <div className="pt-1">
-                                <div className="text-[11px] text-slate-400 mb-1">Tokens ({demoTokens.length}):</div>
+                                <div className="text-[11px] text-slate-400 mb-1">{t('studio.tokensCount', { count: demoTokens.length })}</div>
                                 <div className="flex flex-wrap gap-1">
                                     {demoTokens.map((tok, i) => (
                                         <span key={i} className="px-1.5 py-0.5 rounded bg-indigo-950 border border-indigo-700 text-indigo-200 font-mono text-[11px]">
@@ -488,15 +498,15 @@ export const StudioProPanel: React.FC = () => {
                         {/* Heatmap Matriz Causal Q·Kᵀ */}
                         <div className="p-3 rounded-lg bg-slate-900 border border-slate-800 space-y-2">
                             <div className="flex items-center justify-between flex-wrap gap-2">
-                                <span className="font-bold text-amber-300">Mapa Causal Softmax(Q·Kᵀ / √d_k)</span>
+                                <span className="font-bold text-amber-300">{t('studio.heatmapTitle')}</span>
                                 <select
                                     className="px-2 py-1 rounded bg-slate-950 border border-slate-700 text-[11px]"
                                     value={headMode}
                                     onChange={e => setHeadMode(Number(e.target.value))}
                                 >
-                                    <option value={0}>Cabeza 0: Token previo (Sintaxis)</option>
-                                    <option value={1}>Cabeza 1: Ancla / Repetición</option>
-                                    <option value={2}>Cabeza 2: Similitud c/ RoPE</option>
+                                    <option value={0}>{t('studio.head0')}</option>
+                                    <option value={1}>{t('studio.head1')}</option>
+                                    <option value={2}>{t('studio.head2')}</option>
                                 </select>
                             </div>
                             <div className="overflow-x-auto">
@@ -504,8 +514,8 @@ export const StudioProPanel: React.FC = () => {
                                     <thead>
                                         <tr>
                                             <th className="p-1 text-slate-500">Q \ K</th>
-                                            {demoTokens.map((t, j) => (
-                                                <th key={j} className="p-1 text-slate-400 max-w-[44px] truncate">{t}</th>
+                                            {demoTokens.map((tok, j) => (
+                                                <th key={j} className="p-1 text-slate-400 max-w-[44px] truncate">{tok}</th>
                                             ))}
                                         </tr>
                                     </thead>
@@ -537,22 +547,22 @@ export const StudioProPanel: React.FC = () => {
                             </div>
                             {hoverAttnCell && (
                                 <div className="text-[11px] text-emerald-300">
-                                    Token <b>"{demoTokens[hoverAttnCell.i]}"</b> atiende{' '}
-                                    <b>{(hoverAttnCell.w * 100).toFixed(1)}%</b> a{' '}
-                                    <b>"{demoTokens[hoverAttnCell.j]}"</b>{' '}
-                                    {hoverAttnCell.j > hoverAttnCell.i ? '(bloqueado por máscara causal -∞)' : ''}
+                                    {t('studio.hoverDetailPre')} <b>&quot;{demoTokens[hoverAttnCell.i]}&quot;</b> {t('studio.hoverDetailMid')}{' '}
+                                    <b>{(hoverAttnCell.w * 100).toFixed(1)}%</b> {t('studio.hoverDetailPost')}{' '}
+                                    <b>&quot;{demoTokens[hoverAttnCell.j]}&quot;</b>{' '}
+                                    {hoverAttnCell.j > hoverAttnCell.i ? t('studio.causalMasked') : ''}
                                 </div>
                             )}
                         </div>
 
-                        {/* Ejecución Real :3083 */}
+                        {/* Real Inference :3083 */}
                         <div className="p-3 rounded-lg bg-slate-900 border border-slate-800 space-y-2">
                             <input
                                 type="text"
                                 value={localBaseUrl}
                                 onChange={e => setLocalBaseUrl(e.target.value)}
                                 className="w-full px-2 py-1 rounded bg-slate-950 border border-slate-800 text-[11px] font-mono text-slate-300"
-                                title="Endpoint OpenAI-compatible local (ej. http://127.0.0.1:3083/v1)"
+                                title={t('studio.endpointTitle')}
                             />
                             <div className="flex items-center gap-2 flex-wrap">
                                 <select
@@ -583,7 +593,7 @@ export const StudioProPanel: React.FC = () => {
                                 disabled={inferLoading}
                                 className="w-full py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-bold cursor-pointer"
                             >
-                                {inferLoading ? 'Generando en llama-server (:3083)...' : '▶ Ejecutar inferencia real en :3083'}
+                                {inferLoading ? t('studio.runLoading') : t('studio.runButton')}
                             </button>
 
                             {inferResult && (
@@ -599,17 +609,17 @@ export const StudioProPanel: React.FC = () => {
                                                     {inferResult.timings?.predicted_per_second ? ` · ${inferResult.timings.predicted_per_second.toFixed(1)} tok/s` : ''}
                                                 </span>
                                                 <button
-                                                    onClick={() => sharedVoiceNarrator.speak(inferResult.text)}
+                                                    onClick={() => sharedVoiceNarrator.speak(inferResult.text, { lang: i18n.language })}
                                                     className="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-amber-300 cursor-pointer flex items-center gap-1"
                                                 >
                                                     <FontAwesomeIcon icon={faVolumeHigh} />
-                                                    <span>Leer</span>
+                                                    <span>{t('studio.readOutput')}</span>
                                                 </button>
                                             </div>
                                             <div className="text-slate-100 whitespace-pre-wrap">{inferResult.text}</div>
                                             {Array.isArray(inferResult.logprobs) && inferResult.logprobs.length > 0 && (
                                                 <div className="pt-1 border-t border-slate-800">
-                                                    <div className="text-[10px] text-slate-400 mb-1">Primeros tokens reales + probabilidad exp(logprob):</div>
+                                                    <div className="text-[10px] text-slate-400 mb-1">{t('studio.logprobsTitle')}</div>
                                                     <div className="flex flex-wrap gap-1">
                                                         {inferResult.logprobs.slice(0, 14).map((lp: any, idx: number) => (
                                                             <span key={idx} className="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 font-mono text-[10px]">
@@ -632,7 +642,7 @@ export const StudioProPanel: React.FC = () => {
                     <div className="space-y-3">
                         <div className="p-3 rounded-lg bg-slate-900 border border-slate-800 space-y-2.5">
                             <div>
-                                <label className="block text-slate-400 mb-1">Modelo</label>
+                                <label className="block text-slate-400 mb-1">{t('studio.vramModelLabel')}</label>
                                 <select
                                     className="w-full px-2 py-1.5 rounded bg-slate-950 border border-slate-700 text-xs"
                                     value={vramModelId}
@@ -640,14 +650,14 @@ export const StudioProPanel: React.FC = () => {
                                 >
                                     {ARCH_PRESETS.filter(a => a.paramsB >= 0.1).map(p => (
                                         <option key={p.id} value={p.id}>
-                                            {p.name} ({p.paramsB}B params)
+                                            {t(`studio.presetNames.${p.id}`, { defaultValue: p.name })} ({p.paramsB}B params)
                                         </option>
                                     ))}
                                 </select>
                             </div>
                             <div className="grid grid-cols-2 gap-2">
                                 <div>
-                                    <label className="block text-slate-400 mb-1">Cuantización Pesos</label>
+                                    <label className="block text-slate-400 mb-1">{t('studio.vramWeightQuant')}</label>
                                     <select className="w-full px-2 py-1.5 rounded bg-slate-950 border border-slate-700" value={weightBits} onChange={e => setWeightBits(Number(e.target.value))}>
                                         <option value={16}>FP16 (16 bits)</option>
                                         <option value={8.5}>Q8_0 (~8.5 bits)</option>
@@ -655,7 +665,7 @@ export const StudioProPanel: React.FC = () => {
                                     </select>
                                 </div>
                                 <div>
-                                    <label className="block text-slate-400 mb-1">Cuantización KV-Cache</label>
+                                    <label className="block text-slate-400 mb-1">{t('studio.vramKvQuant')}</label>
                                     <select className="w-full px-2 py-1.5 rounded bg-slate-950 border border-slate-700" value={kvBits} onChange={e => setKvBits(Number(e.target.value))}>
                                         <option value={16}>FP16 (16 bits)</option>
                                         <option value={8.5}>Q8_0 (-ctk/-ctv q8_0)</option>
@@ -665,15 +675,15 @@ export const StudioProPanel: React.FC = () => {
                             </div>
                             <div>
                                 <label className="flex justify-between text-slate-300 mb-1">
-                                    <span>Ventana de Contexto (T)</span>
-                                    <b>{ctxLen.toLocaleString('es-MX')} tokens</b>
+                                    <span>{t('studio.vramCtxWindow')}</span>
+                                    <b>{ctxLen.toLocaleString(langMeta.dateLocale)} {t('studio.vramTokensSuffix')}</b>
                                 </label>
                                 <input type="range" min={2048} max={65536} step={2048} value={ctxLen} onChange={e => setCtxLen(Number(e.target.value))} className="w-full" />
                             </div>
                             <div className="flex items-center justify-between gap-2">
                                 <label className="flex items-center gap-1.5 cursor-pointer">
                                     <input type="checkbox" checked={forceMhaCompare} onChange={e => setForceMhaCompare(e.target.checked)} />
-                                    <span>Simular sin GQA (MHA completo)</span>
+                                    <span>{t('studio.vramForceMha')}</span>
                                 </label>
                                 <div className="flex items-center gap-1.5">
                                     <span className="text-slate-400">Slots (-np):</span>
@@ -692,21 +702,21 @@ export const StudioProPanel: React.FC = () => {
 
                         <div className="p-3 rounded-lg bg-slate-900 border border-slate-800 space-y-2.5">
                             <div className="flex items-baseline justify-between">
-                                <span className="font-bold text-slate-200">Uso Total vs Tu Mac (24 GB)</span>
+                                <span className="font-bold text-slate-200">{t('studio.vramTotalHeading')}</span>
                                 <span className={clsx('text-lg font-extrabold', vramSpec.totalGb <= 18 ? 'text-emerald-400' : vramSpec.totalGb <= 22.5 ? 'text-amber-300' : 'text-red-400')}>
                                     {vramSpec.totalGb.toFixed(2)} GB
                                 </span>
                             </div>
 
                             <div className="w-full h-5 rounded-full bg-slate-950 border border-slate-700 overflow-hidden flex">
-                                <div style={{ width: `${Math.min(100, (vramSpec.weightsGb / 24) * 100)}%` }} className="bg-sky-500 h-full" title="Pesos del modelo" />
-                                <div style={{ width: `${Math.min(100, (vramSpec.kvGb / 24) * 100)}%` }} className="bg-amber-400 h-full" title="KV-Cache" />
-                                <div style={{ width: `${Math.min(100, (vramSpec.runtimeGb / 24) * 100)}%` }} className="bg-slate-500 h-full" title="Overhead Metal/Runtime" />
+                                <div style={{ width: `${Math.min(100, (vramSpec.weightsGb / 24) * 100)}%` }} className="bg-sky-500 h-full" title={t('studio.vramWeightsTitle')} />
+                                <div style={{ width: `${Math.min(100, (vramSpec.kvGb / 24) * 100)}%` }} className="bg-amber-400 h-full" title={t('studio.vramKvTitle')} />
+                                <div style={{ width: `${Math.min(100, (vramSpec.runtimeGb / 24) * 100)}%` }} className="bg-slate-500 h-full" title={t('studio.vramRuntimeTitle')} />
                             </div>
 
                             <div className="grid grid-cols-3 gap-2 text-[11px]">
                                 <div className="p-2 rounded bg-slate-950 border border-slate-800">
-                                    <div className="text-sky-300 font-bold">Pesos</div>
+                                    <div className="text-sky-300 font-bold">{t('studio.vramWeightsShort')}</div>
                                     <div>{vramSpec.weightsGb.toFixed(2)} GB</div>
                                 </div>
                                 <div className="p-2 rounded bg-slate-950 border border-slate-800">
@@ -714,15 +724,17 @@ export const StudioProPanel: React.FC = () => {
                                     <div>{vramSpec.kvGb.toFixed(2)} GB</div>
                                 </div>
                                 <div className="p-2 rounded bg-slate-950 border border-slate-800">
-                                    <div className="text-slate-400 font-bold">Libre en 24 GB</div>
+                                    <div className="text-slate-400 font-bold">{t('studio.vramFreeShort')}</div>
                                     <div>{Math.max(0, 24 - vramSpec.totalGb).toFixed(2)} GB</div>
                                 </div>
                             </div>
 
                             <div className="text-[11px] text-slate-300 bg-slate-950 p-2 rounded border border-slate-800">
-                                Sin GQA ni <code>-ctk/-ctv q8_0</code>, este contexto requeriría solo de KV-cache{' '}
-                                <b className="text-red-300">{vramSpec.kvMhaFp16Gb.toFixed(2)} GB</b>. GQA ({vramSpec.gqaFactor.toFixed(0)}×) + cuantización reduce el KV-cache a{' '}
-                                <b className="text-emerald-300">{vramSpec.kvGb.toFixed(2)} GB</b>.
+                                {t('studio.vramSavings', {
+                                    mhaGb: vramSpec.kvMhaFp16Gb.toFixed(2),
+                                    gqaFactor: vramSpec.gqaFactor.toFixed(0),
+                                    kvGb: vramSpec.kvGb.toFixed(2),
+                                })}
                             </div>
                         </div>
                     </div>
@@ -734,7 +746,7 @@ export const StudioProPanel: React.FC = () => {
                         {hoverBlk && hoverTarget ? (
                             <div className="p-3 rounded-lg bg-slate-900 border border-emerald-500/60 space-y-2">
                                 <div className="flex items-center justify-between">
-                                    <span className="font-bold text-emerald-300 text-sm">{hoverBlk.name || 'Bloque activo'}</span>
+                                    <span className="font-bold text-emerald-300 text-sm">{hoverBlk.name || t('studio.mathActiveFallback')}</span>
                                     <span className="px-2 py-0.5 rounded bg-slate-950 border border-slate-700 font-mono text-[11px]">
                                         ({hoverBlk.cx} × {hoverBlk.cy} × {hoverBlk.cz})
                                     </span>
@@ -745,34 +757,34 @@ export const StudioProPanel: React.FC = () => {
                                 </div>
                                 <p className="text-slate-300">{hoverOp?.desc}</p>
                                 <div className="text-[11px] text-slate-400">
-                                    Celda señalada: <code>x={hoverTarget.mainIdx.x}, y={hoverTarget.mainIdx.y}, batch={hoverTarget.mainIdx.z}</code>
+                                    {t('studio.mathCellLabel')} <code>x={hoverTarget.mainIdx.x}, y={hoverTarget.mainIdx.y}, batch={hoverTarget.mainIdx.z}</code>
                                 </div>
                                 {hoverBlk.deps?.dot && (
                                     <div className="text-[11px] text-slate-300 pt-1 border-t border-slate-800">
-                                        <b>Entradas producto punto:</b> <code>{hoverBlk.deps.dot[0].src.name}</code> × <code>{hoverBlk.deps.dot[1].src.name}</code>
+                                        <b>{t('studio.mathDotInputs')}</b> <code>{hoverBlk.deps.dot[0].src.name}</code> × <code>{hoverBlk.deps.dot[1].src.name}</code>
                                     </div>
                                 )}
                             </div>
                         ) : (
                             <div className="p-3 rounded-lg bg-slate-900 border border-slate-800 text-slate-300">
-                                Pasa el cursor sobre cualquier matriz o bloque en el escenario 3D para inspeccionar sus dimensiones exactas, dependencias y ecuación matemática en vivo.
+                                {t('studio.mathEmptyHint')}
                             </div>
                         )}
 
                         <div className="p-3 rounded-lg bg-slate-900 border border-slate-800 space-y-2">
-                            <div className="font-bold text-slate-200">Referencia rápida de capas en el modelo 3D actual ({progState.layout?.shape.nBlocks ?? 3} bloques)</div>
+                            <div className="font-bold text-slate-200">{t('studio.mathLayerRefTitle', { blocks: progState.layout?.shape.nBlocks ?? 3 })}</div>
                             <div className="space-y-1.5 max-h-72 overflow-y-auto pr-1">
                                 {(progState.layout?.cubes ?? [])
                                     .filter(c => !!c.name)
                                     .slice(0, 18)
                                     .map((blk, idx) => {
-                                        const info = describeSpecialOp(blk);
+                                        const info = describeSpecialOp(blk, t);
                                         return (
                                             <div key={idx} className="p-2 rounded bg-slate-950 border border-slate-800 flex flex-col gap-0.5">
                                                 <div className="flex justify-between items-center">
                                                     <span className="font-semibold text-sky-300">{blk.name}</span>
                                                     <span className="font-mono text-[10px] text-slate-400">
-                                                        {blk.t === 'w' ? 'Peso' : blk.t === 'a' ? 'Agregado' : 'Activación'} · ({blk.cx}×{blk.cy}×{blk.cz})
+                                                        {blk.t === 'w' ? t('studio.typeWeight') : blk.t === 'a' ? t('studio.typeAggregate') : t('studio.typeActivation')} · ({blk.cx}×{blk.cy}×{blk.cz})
                                                     </span>
                                                 </div>
                                                 <div className="text-[11px] text-slate-400">{info.eq}</div>

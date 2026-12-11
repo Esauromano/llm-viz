@@ -1,19 +1,15 @@
 import React from 'react';
 import { LayerView } from '@/src/llm/LayerView';
-import { InfoButton } from '@/src/llm/WelcomePopup';
+import { LlmHeader } from './LlmHeader';
 
 export const metadata = {
-  title: 'Visualización 3D de LLMs — Qwen · Voz ES · VRAM',
-  description: 'Visualización interactiva 3D de Transformers/LLMs con narración por voz en español, arquitecturas modernas Qwen3/Llama, calculadora VRAM y conexión local a :3083.',
+  title: 'LLM Visualization — Interactive 3D Transformer & Qwen/Llama Studio',
+  description: 'Interactive 3D Visualization of Transformers & LLMs with multi-language walkthrough, voice narration, modern Qwen3/Llama GQA presets, 24GB VRAM calculator, and local server inspector.',
 };
-
-import { Header } from '@/src/homepage/Header';
 
 export default function Page() {
     return <>
-        <Header title="Visualizador 3D de LLMs">
-            <InfoButton />
-        </Header>
+        <LlmHeader />
         <LayerView />
         <div id="portal-container"></div>
     </>;

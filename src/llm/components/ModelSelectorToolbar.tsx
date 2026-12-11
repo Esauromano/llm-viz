@@ -6,9 +6,11 @@ import { faExpand, faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons';
 import { Vec3 } from '@/src/utils/vector';
 import { Mat4f } from '@/src/utils/matrix';
 import { computeExampleCameraFit, focusAllModelsPanorama, focusModelExample } from '../Program';
+import { useTranslation } from 'react-i18next';
 
 export const ModelSelectorToolbar: React.FC<{
 }> = () => {
+    const { t } = useTranslation();
     let progState = useProgramState();
 
     function makeButton(egIndex: number) {
@@ -67,16 +69,16 @@ export const ModelSelectorToolbar: React.FC<{
                     progState.currExampleId === -99 ? 'bg-amber-300 ring-1 ring-amber-600' : 'bg-amber-100 text-amber-950'
                 )}
                 onClick={() => focusAllModelsPanorama(progState)}
-                title="Zoom-out panorámico para comparar todos los modelos 1:1 en el mismo plano"
+                title={t('toolbar.viewAllTitle')}
             >
-                Ver todos (1:1)
+                {t('toolbar.viewAll')}
             </div>
         </div>
         <div className='ml-2 flex flex-row pointer-events-auto w-fit'>
-            <div className={clsx('m-2 p-2 bg-white min-w-[2rem] flex justify-center rounded shadow cursor-pointer hover:bg-blue-300')} onClick={onExpandClick} title="Vista completa del modelo">
+            <div className={clsx('m-2 p-2 bg-white min-w-[2rem] flex justify-center rounded shadow cursor-pointer hover:bg-blue-300')} onClick={onExpandClick} title={t('toolbar.fitModelTitle')}>
                 <FontAwesomeIcon icon={faExpand} />
             </div>
-            <div className={clsx('m-2 p-2 bg-white min-w-[2rem] flex justify-center rounded shadow cursor-pointer hover:bg-blue-300')} onClick={onMagnifyClick} title="Acercar al bloque de entrada">
+            <div className={clsx('m-2 p-2 bg-white min-w-[2rem] flex justify-center rounded shadow cursor-pointer hover:bg-blue-300')} onClick={onMagnifyClick} title={t('toolbar.zoomInTitle')}>
                 <FontAwesomeIcon icon={faMagnifyingGlass} />
             </div>
         </div>

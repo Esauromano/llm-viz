@@ -1,7 +1,8 @@
 import React from "react";
 import { Dim, Vec3 } from "@/src/utils/vector";
 import { Phase } from "./Walkthrough";
-import { commentary, DimStyle, dimStyleColor, IWalkthroughArgs, setInitialCamera } from "./WalkthroughTools";
+import { DimStyle, dimStyleColor, IWalkthroughArgs, setInitialCamera, wtCommentary } from "./WalkthroughTools";
+import i18next from "@/src/i18n/config";
 import { dimProps, findSubBlocks, splitGrid } from "../Annotations";
 import { lerp } from "@/src/utils/math";
 import { IBlkDef, getBlkDimensions } from "../GptModelLayout";
@@ -22,71 +23,57 @@ export function walkthrough07_Mlp(args: IWalkthroughArgs) {
     setInitialCamera(state, new Vec3(-154.755, 0.000, -460.042), new Vec3(289.100, -8.900, 2.298));
     wt.dimHighlightBlocks = [block.ln2.lnResid, block.mlpAct, block.mlpFc, block.mlpFcBias, block.mlpFcWeight, block.mlpProjBias, block.mlpProjWeight, block.mlpResult, block.mlpResidual];
 
-    commentary(wt)`
-
-La siguiente mitad del bloque transformer, después de la autoatención, es el MLP (perceptrón
-multicapa). Suena complejo, pero aquí es una red neuronal sencilla con dos capas.
-
-Al igual que con la autoatención, realizamos una ${c_blockRef('normalización de capas', block.ln2.lnResid)} antes de que los vectores entren al MLP.
-
-En el MLP, hacemos pasar cada uno de nuestros vectores columna de longitud ${c_dimRef('C = 48', DimStyle.C)} (de forma independiente) por:
-
-1. Una ${c_blockRef('transformación lineal', block.mlpFcWeight)} con un ${c_blockRef('sesgo', block.mlpFcBias)} sumado, hacia un vector de longitud ${c_dimRef('4 * C', DimStyle.C4)}.
-
-2. Una función de activación GELU (elemento a elemento)
-
-3. Una ${c_blockRef('transformación lineal', block.mlpProjWeight)} con un ${c_blockRef('sesgo', block.mlpProjBias)} sumado, de vuelta a un vector de longitud ${c_dimRef('C', DimStyle.C)}
-
-Sigamos uno de esos vectores:
-`;
+    wtCommentary(wt, 'wt.mlp.c0', [
+        c_blockRef(i18next.t('wt.mlp.layerNorm'), block.ln2.lnResid),
+        c_dimRef('C = 48', DimStyle.C),
+        c_blockRef(i18next.t('wt.mlp.linTrans'), block.mlpFcWeight),
+        c_blockRef(i18next.t('wt.mlp.bias'), block.mlpFcBias),
+        c_dimRef('4 * C', DimStyle.C4),
+        c_blockRef(i18next.t('wt.mlp.linTrans'), block.mlpProjWeight),
+        c_blockRef(i18next.t('wt.mlp.bias'), block.mlpProjBias),
+        c_dimRef('C', DimStyle.C),
+    ]);
     breakAfter();
 
     let t0_fadeOut = afterTime(null, 1.0);
 
     breakAfter();
 
-commentary(wt)`
-Primero ejecutamos la multiplicación matriz-vector con el sesgo sumado, expandiendo el vector a longitud ${c_dimRef('4 * C', DimStyle.C4)}. (Ten en cuenta que la matriz de salida está transpuesta aquí.
-Esto es puramente con fines de visualización.)
-`;
+    wtCommentary(wt, 'wt.mlp.c1', [
+        c_dimRef('4 * C', DimStyle.C4),
+    ]);
     breakAfter();
 
     let t1_process = afterTime(null, 3.0);
 
     breakAfter();
 
-commentary(wt)`
-A continuación, aplicamos la función de activación GELU a cada elemento del vector. Esta es una parte clave de cualquier red neuronal, donde introducimos no linealidad en el modelo. La función específica utilizada, GELU,
-se parece mucho a una función ReLU (calculada como ${<code>max(0, x)</code>}), pero tiene una curva suave en lugar de una esquina pronunciada.
-
-${<ReluGraph />}
-
-`;
+    wtCommentary(wt, 'wt.mlp.c2', [
+        <code>max(0, x)</code>,
+        <ReluGraph />,
+    ]);
     breakAfter();
 
     let t2_process = afterTime(null, 3.0);
 
     breakAfter();
 
-commentary(wt)`
-Luego proyectamos el vector de vuelta a una longitud ${c_dimRef('C', DimStyle.C)} mediante otra multiplicación matriz-vector con sesgo sumado.
-`;
+    wtCommentary(wt, 'wt.mlp.c3', [
+        c_dimRef('C', DimStyle.C),
+    ]);
     breakAfter();
 
     let t3_process = afterTime(null, 3.0);
 
     breakAfter();
 
-commentary(wt)`
-Al igual que en la sección de autoatención + proyección, sumamos el resultado del MLP a su entrada, elemento a elemento.
-`;
+    wtCommentary(wt, 'wt.mlp.c4');
     breakAfter();
 
     let t4_process = afterTime(null, 3.0);
 
     breakAfter();
-commentary(wt)`
-Ahora podemos repetir este proceso para todas las columnas de la entrada.`;
+    wtCommentary(wt, 'wt.mlp.c5');
 
     breakAfter();
 
@@ -96,9 +83,7 @@ Ahora podemos repetir este proceso para todas las columnas de la entrada.`;
 
     breakAfter();
 
-commentary(wt)`
-Y con eso completamos el MLP. Ahora tenemos la salida del bloque transformer, que está lista para pasar al siguiente bloque.
-`;
+    wtCommentary(wt, 'wt.mlp.c6');
 
     let targetIdx = 3;
     let inputBlk = block.ln2.lnResid;
