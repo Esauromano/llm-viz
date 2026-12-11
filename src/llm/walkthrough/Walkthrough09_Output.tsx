@@ -13,40 +13,40 @@ export function walkthrough09_Output(args: IWalkthroughArgs) {
 
     let c0 = commentary(wt, null, 0)`
 
-Finally, we come to the end of the model. The output of the final transformer block is passed through
-a layer normalization, and then we use a linear transformation (matrix multiplication), this time without a bias.
+Finalmente, llegamos al final del modelo. La salida del último bloque transformer pasa por una
+normalización de capas y luego usamos una transformación lineal (multiplicación matricial), esta vez sin sesgo (bias).
 
-This final transformation takes each of our column vectors from length C to length nvocab. Hence,
-it's effectively producing a score for each word in the vocabulary for each of our columns. These
-scores have a special name: logits.
+Esta transformación final lleva cada uno de nuestros vectores columna de longitud C a longitud nvocab. Por lo tanto,
+efectivamente produce una puntuación para cada palabra del vocabulario en cada una de nuestras columnas. Estas
+puntuaciones tienen un nombre especial: logits.
 
-The name "logits" comes from "log-odds," i.e., the logarithm of the odds of each token. "Log" is
-used because the softmax we apply next does an exponentiation to convert to "odds" or probabilities.
+El nombre "logits" proviene de "log-odds", es decir, el logaritmo de las razones de probabilidad (odds) de cada token. Se usa "log"
+porque el softmax que aplicamos a continuación realiza una exponenciación para convertirlos en "odds" o probabilidades.
 
-To convert these scores into nice probabilities, we pass them through a softmax operation. Now, for
-each column, we have a probability the model assigns to each word in the vocabulary.
+Para convertir estas puntuaciones en probabilidades bien definidas, las pasamos por una operación softmax. Ahora, para
+cada columna, tenemos la probabilidad que el modelo asigna a cada palabra del vocabulario.
 
-In this particular model, it has effectively learned all the answers to the question of how to sort
-three letters, so the probabilities are heavily weighted toward the correct answer.
+En este modelo en particular, ha aprendido eficazmente todas las respuestas a la pregunta de cómo ordenar
+tres letras, por lo que las probabilidades están fuertemente inclinadas hacia la respuesta correcta.
 
-When we're stepping the model through time, we use the last column's probabilities to determine the
-next token to add to the sequence. For example, if we've supplied six tokens into the model, we'll
-use the output probabilities of the 6th column.
+Cuando avanzamos el modelo paso a paso en el tiempo, usamos las probabilidades de la última columna para determinar el
+siguiente token que se agregará a la secuencia. Por ejemplo, si hemos suministrado seis tokens al modelo,
+usaremos las probabilidades de salida de la 6.ª columna.
 
-This column's output is a series of probabilities, and we actually have to pick one of them to use
-as the next in the sequence. We do this by "sampling from the distribution." That is, we randomly
-choose a token, weighted by its probability. For example, a token with a probability of 0.9 will be
-chosen 90% of the time.
+La salida de esta columna es una serie de probabilidades, y de hecho tenemos que elegir una de ellas para usarla
+como la siguiente en la secuencia. Hacemos esto mediante un "muestreo de la distribución" (sampling). Es decir, elegimos
+aleatoriamente un token, ponderado por su probabilidad. Por ejemplo, un token con una probabilidad de 0.9 será
+elegido el 90 % de las veces.
 
-There are other options here, however, such as always choosing the token with the highest probability.
+Sin embargo, aquí existen otras opciones, como elegir siempre el token con la probabilidad más alta.
 
-We can also control the "smoothness" of the distribution by using a temperature parameter. A higher
-temperature will make the distribution more uniform, and a lower temperature will make it more
-concentrated on the highest probability tokens.
+También podemos controlar la "suavidad" de la distribución usando un parámetro de temperatura. Una temperatura
+más alta hará que la distribución sea más uniforme, y una temperatura más baja hará que se concentre más
+en los tokens de mayor probabilidad.
 
-We do this by dividing the logits (the output of the linear transformation) by the temperature before
-applying the softmax. Since the exponentiation in the softmax has a large effect on larger numbers,
-making them all closer together will reduce this effect.
+Hacemos esto dividiendo los logits (la salida de la transformación lineal) entre la temperatura antes de
+aplicar el softmax. Dado que la exponenciación en softmax tiene un gran efecto sobre los números grandes,
+acercarlos entre sí reducirá este efecto.
 `;
 
 }

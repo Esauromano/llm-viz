@@ -19,21 +19,21 @@ export function walkthrough01_Prelim(args: IWalkthroughArgs) {
     setInitialCamera(state, new Vec3(184.744, 0.000, -636.820), new Vec3(296.000, 16.000, 13.500));
 
     let c0 = commentary(wt, null, 0)`
-Before we delve into the algorithm's intricacies, let's take a brief step back.
+Antes de adentrarnos en los detalles del algoritmo, demos un breve paso atrás.
 
-This guide focuses on _inference_, not training, and as such is only a small part of the entire machine-learning process.
-In our case, the model's weights have been pre-trained, and we use the inference process to generate output. This runs directly in your browser.
+Esta guía se centra en la _inferencia_, no en el entrenamiento, y como tal es solo una pequeña parte de todo el proceso de aprendizaje automático (machine learning).
+En nuestro caso, los pesos del modelo ya han sido preentrenados, y usamos el proceso de inferencia para generar la salida. Esto se ejecuta directamente en tu navegador.
 
-The model showcased here is part of the GPT (generative pre-trained transformer) family, which can be described as a "context-based token predictor".
-OpenAI introduced this family in 2018, with notable members such as GPT-2, GPT-3, and GPT-3.5 Turbo, the latter being the foundation of the widely-used ChatGPT.
-It might also be related to GPT-4, but specific details remain unknown.
+El modelo aquí mostrado pertenece a la familia GPT (Generative Pre-trained Transformer), que puede describirse como un "predictor de tokens basado en contexto".
+OpenAI presentó esta familia en 2018, con miembros destacados como GPT-2, GPT-3 y GPT-3.5 Turbo, siendo este último la base del popular ChatGPT.
+También podría estar relacionado con GPT-4, aunque sus detalles específicos siguen sin conocerse.
 
-This guide was inspired by the ${embedLink('minGPT', minGptLink)} GitHub project, a minimal GPT implementation in ${embedLink('PyTorch', pytorchLink)}
-created by ${embedLink('Andrej Karpathy', andrejLink)}.
-His YouTube series ${embedLink("Neural Networks: Zero to Hero", zeroToHeroLink)} and the minGPT project have been invaluable resources in the creation of this
-guide. The toy model featured here is based on one found within the minGPT project.
+Esta guía está inspirada en el proyecto de GitHub ${embedLink('minGPT', minGptLink)}, una implementación minimalista de GPT en ${embedLink('PyTorch', pytorchLink)}
+creada por ${embedLink('Andrej Karpathy', andrejLink)}.
+Su serie de YouTube ${embedLink("Neural Networks: Zero to Hero", zeroToHeroLink)} y el proyecto minGPT han sido recursos invaluables para crear esta
+guía. El modelo de juguete que presentamos aquí se basa en uno incluido en el proyecto minGPT.
 
-Alright, let's get started!
+Muy bien, ¡comencemos!
 `;
 
 }

@@ -137,6 +137,26 @@ export function initProgramState(canvasEl: HTMLCanvasElement, fontAtlasData: IFo
         vocabSize: 50257,
     };
 
+    let qwen3Shape: IModelShape = {
+        B: 1,
+        T: 1024,
+        C: 2560,
+        nHeads: 32,
+        A: 2560 / 32,
+        nBlocks: 36,
+        vocabSize: 151936,
+    };
+
+    let llama3Shape: IModelShape = {
+        B: 1,
+        T: 1024,
+        C: 4096,
+        nHeads: 32,
+        A: 4096 / 32,
+        nBlocks: 32,
+        vocabSize: 128256,
+    };
+
     function makeCamera(center: Vec3, angle: Vec3): ICameraPos {
         return { center, angle };
     }
@@ -186,6 +206,22 @@ export function initProgramState(canvasEl: HTMLCanvasElement, fontAtlasData: IFo
             modelCardOffset: delta.mul(15.0),
             blockRender: initBlockRender(render?.ctx ?? null),
             camera: makeCamera(new Vec3(837678.163, 0.000, -485242.286), new Vec3(238.959, 10.501, 12583.939)),
+        }, {
+            name: 'Qwen3-4B (GQA)',
+            enabled: false,
+            shape: qwen3Shape,
+            offset: delta.mul(85.0),
+            modelCardOffset: delta.mul(1.2),
+            blockRender: initBlockRender(render?.ctx ?? null),
+            camera: makeCamera(new Vec3(820000, 0.000, -75000), new Vec3(235.0, 22.0, 2100)),
+        }, {
+            name: 'Llama-3.1-8B',
+            enabled: false,
+            shape: llama3Shape,
+            offset: delta.mul(120.0),
+            modelCardOffset: delta.mul(1.8),
+            blockRender: initBlockRender(render?.ctx ?? null),
+            camera: makeCamera(new Vec3(1150000, 0.000, -90000), new Vec3(235.0, 22.0, 2600)),
         }],
         gptGpuModel: null,
         jsGptModel: null,

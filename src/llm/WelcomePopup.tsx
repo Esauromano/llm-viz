@@ -53,7 +53,7 @@ export const WelcomePopup: React.FC<{}> = () => {
 
     return <ModalWindow className={s.modalWindow} backdropClassName={s.modalWindowBackdrop} onBackdropClick={hide}>
         <div className={s.header}>
-            <div className={s.title}>Welcome!</div>
+            <div className={s.title}>¡Bienvenido al Visualizador 3D de LLMs!</div>
         </div>
         <div className={s.body}>
             {/* <div className={s.image}>
@@ -63,17 +63,13 @@ export const WelcomePopup: React.FC<{}> = () => {
                 <TocDiagram activePhase={null} onEnterPhase={hide} />
             </div>
             <div className={s.text}>
-                <p>This is an interactive 3D Visualization of a Large Language Model (LLM),
-                    of the likes that powers GPT-3 & ChatGPT.</p>
-                <p>We show a very small model of the same design, to help you understand how
-                    these models work.</p>
-                <p>As well as being interactive, we provide a walkthrough of the model
-                    showing the step-by-step process of how it works, with every single add, multiply &
-                    math operation described.</p>
+                <p>Visualización 3D interactiva de un Transformer / LLM (GPT clásico + arquitecturas modernas como Qwen3 y Llama).</p>
+                <p>Incluye explicación guiada en español con narración por voz sincronizada al dar Play, inspector matemático por bloque, calculadora de VRAM/KV-Cache para Mac 24 GB y pruebas con tu servidor local en <code>:3083</code>.</p>
+                <p>Haz clic en cualquier bloque del diagrama o presiona <b>Play / Continuar</b> para iniciar el recorrido.</p>
             </div>
         </div>
         <div className={s.footer}>
-            <button className={s.button} onClick={hide}>Get Started</button>
+            <button className={s.button} onClick={hide}>Comenzar</button>
         </div>
     </ModalWindow>;
 };

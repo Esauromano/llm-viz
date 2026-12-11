@@ -58,10 +58,10 @@ export function walkthroughIntro(args: IWalkthroughArgs) {
 
     setInitialCamera(state, new Vec3(184.744, 0.000, -636.820), new Vec3(296.000, 16.000, 13.500));
 
-    let c0 = commentary(wt, null, 0)`Welcome to the walkthrough of the GPT large language model! Here we'll explore the model _nano-gpt_, with a mere 85,000 parameters.
+    let c0 = commentary(wt, null, 0)`¡Bienvenido al recorrido interactivo por el modelo de lenguaje grande GPT! Aquí exploraremos el modelo _nano-gpt_, que cuenta con apenas 85,000 parámetros.
 
-Its goal is a simple one: take a sequence of six letters: ${embed(ExampleInputOutput)}
-and sort them in alphabetical order, i.e. to "ABBBCC".`;
+Su objetivo es sencillo: tomar una secuencia de seis letras: ${embed(ExampleInputOutput)}
+y ordenarlas alfabéticamente, es decir, obtener "ABBBCC".`;
 
     if (c0.t > 0) {
         for (let cube of layout.cubes) {
@@ -94,11 +94,11 @@ and sort them in alphabetical order, i.e. to "ABBBCC".`;
     breakAfter();
 
     let tokenStr = c_str('_token_', 0, DimStyle.Token);
-    let tokenIdxStr = c_str('_token index_', 0, DimStyle.TokenIdx);
+    let tokenIdxStr = c_str('_índice de token_', 0, DimStyle.TokenIdx);
 
-    commentary(wt, t6)`We call each of these letters a ${tokenStr}, and the set of the model's different tokens make up its _vocabulary_:${embed(TokenVocab)}
+    commentary(wt, t6)`Llamamos a cada una de estas letras un ${tokenStr}, y el conjunto de los distintos tokens del modelo conforma su _vocabulario_:${embed(TokenVocab)}
 
-    From this table, each token is assigned a number, its ${tokenIdxStr}. And now we can enter this sequence of numbers into the model:${embed(ExampleTokenValues)}\n`;
+    A partir de esta tabla, a cada token se le asigna un número, su ${tokenIdxStr}. Y ahora podemos introducir esta secuencia de números en el modelo:${embed(ExampleTokenValues)}\n`;
     breakAfter();
 
     let t7 = afterTime(null, 1.5, 0.5);
@@ -129,8 +129,8 @@ and sort them in alphabetical order, i.e. to "ABBBCC".`;
 
     breakAfter();
 
-    let c5 = commentary(wt)`In the 3d view, each green cell represents a number being processed, and each blue cell is a weight. ${embed(GreenBlueCells)}
-    Each number in the sequence first gets turned into a 48 element vector (a size chosen for this particular model). This is called an _embedding_.`;
+    let c5 = commentary(wt)`En la vista 3D, cada celda verde representa un número que está siendo procesado y cada celda azul es un peso. ${embed(GreenBlueCells)}
+    Cada número de la secuencia se convierte primero en un vector de 48 elementos (un tamaño elegido para este modelo en particular). A esto se le llama _embedding_.`;
     breakAfter(c5);
 
     {
@@ -166,7 +166,7 @@ and sort them in alphabetical order, i.e. to "ABBBCC".`;
     }
 
     breakAfter();
-    commentary(wt)`The embedding is then passed through the model, going through a series of layers, called transformers, before reaching the bottom.`;
+    commentary(wt)`Luego, el embedding pasa a través del modelo, atravesando una serie de capas llamadas transformadores (transformers) antes de llegar a la parte inferior.`;
     breakAfter();
 
     {
@@ -220,11 +220,11 @@ and sort them in alphabetical order, i.e. to "ABBBCC".`;
         }
     }
 
-    commentary(wt)`So what's the output? A prediction of the next token in the sequence. So at the 6th entry, we get probabilities that the next token is
-        going to be 'A', 'B', or 'C'.`
+    commentary(wt)`¿Cuál es entonces la salida? Una predicción del siguiente token en la secuencia. Así, en la 6.ª posición obtenemos las probabilidades de que el siguiente token
+        sea 'A', 'B' o 'C'.`
 
-    commentary(wt)`In this case, the model is pretty sure it's going to be 'A'. Now, we can feed this prediction back into the top of the model, and repeat
-    the entire process.`;
+    commentary(wt)`En este caso, el modelo está bastante seguro de que será 'A'. Ahora podemos volver a introducir esta predicción en la parte superior del modelo y repetir
+    todo el proceso.`;
 
     breakAfter();
 }
@@ -396,7 +396,7 @@ const TokenVocab: React.FC = () => {
                     <th>token</th><td>A</td><td>B</td><td>C</td>
                 </tr>
                 <tr className={s.tokIndex} style={{ color: dimStyleColor(DimStyle.TokenIdx).toHexColor() }}>
-                    <th>index</th><td>0</td><td>1</td><td>2</td>
+                    <th>índice</th><td>0</td><td>1</td><td>2</td>
                 </tr>
             </tbody>
         </table>
@@ -416,12 +416,12 @@ const GreenBlueCells: React.FC = () => {
             <div className={s.cellInfoCol}>
                 <Cell nums={greenNums} color={greenColor} mul={0.5} />
                 <Graph nums={greenNums} color={greenColor} setNums={setGreenNums} />
-                <div className={s.cellInfoText}>being processed</div>
+                <div className={s.cellInfoText}>en proceso</div>
             </div>
             <div className={s.cellInfoCol}>
                 <Cell nums={blueNums} color={blueColor} mul={1} />
                 <Graph nums={blueNums} color={blueColor} setNums={setBlueNums} />
-                <div className={s.cellInfoText}>weights</div>
+                <div className={s.cellInfoText}>pesos</div>
             </div>
         </div>
     </div>

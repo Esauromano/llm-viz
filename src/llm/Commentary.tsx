@@ -7,11 +7,12 @@ import { lerp, lerpSmoothstep } from '@/src/utils/math';
 import { phaseToGroup, IWalkthrough, Phase } from './walkthrough/Walkthrough';
 import { eventEndTime, ICommentary, isCommentary, ITimeInfo } from './walkthrough/WalkthroughTools';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faArrowDown, faChevronLeft, faChevronRight, faPause, faPlay } from '@fortawesome/free-solid-svg-icons';
+import { faArrowDown, faChevronLeft, faChevronRight, faPause, faPlay, faVolumeHigh, faVolumeXmark } from '@fortawesome/free-solid-svg-icons';
 import clsx from 'clsx';
 import { TocDiagram } from './components/TocDiagram';
 import { BlockText, DimensionText } from './components/CommentaryHelpers';
 import { useRequestAnimationFrame } from '../utils/hooks';
+import { sharedVoiceNarrator } from './components/VoiceNarrator';
 
 export function jumpToPhase(wt: IWalkthrough, phaseId: Phase) {
     wt.time = 0;
@@ -49,8 +50,45 @@ export function jumpPhase(wt: IWalkthrough, phaseDelta: number) {
 export const Commentary: React.FC = () => {
     let progState = useProgramState();
     let [parasEl, setParasEl] = React.useState<HTMLDivElement | null>(null);
-    // let [rangeInfo, setRangeInfo] = React.useState<{ start: number, end: number, width: number }>({ start: 0, end: 0, width: 1 });
     let wt = progState.walkthrough;
+
+    let [voiceEnabled, setVoiceEnabled] = useState(true);
+    let [autoAdvance, setAutoAdvance] = useState(true);
+    let [voiceRate, setVoiceRate] = useState(1.1);
+    let [voiceUri, setVoiceUri] = useState('');
+    let [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
+    let [isSpeaking, setIsSpeaking] = useState(false);
+
+    let lastSpokenKeyRef = useRef<string>('');
+    let prevRunningRef = useRef<boolean>(false);
+    let voiceEnabledRef = useRef(voiceEnabled);
+    let autoAdvanceRef = useRef(autoAdvance);
+    let voiceRateRef = useRef(voiceRate);
+    let voiceUriRef = useRef(voiceUri);
+    voiceEnabledRef.current = voiceEnabled;
+    autoAdvanceRef.current = autoAdvance;
+    voiceRateRef.current = voiceRate;
+    voiceUriRef.current = voiceUri;
+
+    useEffect(() => {
+        const refreshVoices = () => {
+            setVoices(sharedVoiceNarrator.getAvailableVoices());
+        };
+        refreshVoices();
+        let unsub = sharedVoiceNarrator.subscribe(() => {
+            setIsSpeaking(sharedVoiceNarrator.isSpeaking());
+        });
+        if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+            window.speechSynthesis.addEventListener?.('voiceschanged', refreshVoices);
+        }
+        return () => {
+            unsub();
+            if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+                window.speechSynthesis.removeEventListener?.('voiceschanged', refreshVoices);
+            }
+            sharedVoiceNarrator.stop();
+        };
+    }, []);
 
     function handleKeyDown(ev: React.KeyboardEvent) {
         if (ev.key === ' ') {
@@ -60,15 +98,24 @@ export const Commentary: React.FC = () => {
 
     function handleContinueClick() {
         if (wt.time >= wt.phaseLength) {
+            sharedVoiceNarrator.stop();
+            lastSpokenKeyRef.current = '';
             jumpPhase(wt, 1);
             wt.time = 0;
+            wt.running = true;
         } else {
-            wt.running = !wt.running;
+            let nextRunning = !wt.running;
+            wt.running = nextRunning;
+            if (!nextRunning) {
+                sharedVoiceNarrator.stop();
+            }
         }
         progState.markDirty();
     }
 
     function handleAdvanceClick() {
+        sharedVoiceNarrator.stop();
+        lastSpokenKeyRef.current = '';
         if (wt.time >= wt.phaseLength) {
             jumpPhase(wt, 1);
             wt.time = 0;
@@ -87,6 +134,8 @@ export const Commentary: React.FC = () => {
     }
 
     function handlePhaseDeltaClick(delta: number) {
+        sharedVoiceNarrator.stop();
+        lastSpokenKeyRef.current = '';
         jumpPhase(wt, delta);
         progState.markDirty();
     }
@@ -238,7 +287,62 @@ export const Commentary: React.FC = () => {
         if (parasEl) {
             parasEl.parentElement!.scrollTop = 0;
         }
+        lastSpokenKeyRef.current = '';
     }, [parasEl, wt.phase]);
+
+    let activeCommentaryNid = useMemo(() => {
+        let best = -1;
+        for (let i = 0; i < nodes.length; i++) {
+            if (nodes[i].commentary && nodes[i].start <= wt.time + 0.08) {
+                best = i;
+            }
+        }
+        if (best < 0) {
+            best = nodes.findIndex(n => !!n.commentary);
+        }
+        return best;
+    }, [nodes, wt.time]);
+
+    function speakNodeById(nid: number, force: boolean = false) {
+        if (!parasEl || nid < 0) return;
+        let el = parasEl.querySelector(`[data-nid="${nid}"]`) as HTMLElement | null;
+        let text = el?.innerText?.trim() ?? '';
+        if (!text) return;
+        let key = `${wt.phase}:${nid}`;
+        if (!force && lastSpokenKeyRef.current === key) {
+            return;
+        }
+        lastSpokenKeyRef.current = key;
+        sharedVoiceNarrator.speak(text, {
+            rate: voiceRateRef.current,
+            preferredVoiceUri: voiceUriRef.current || undefined,
+            onDone: () => {
+                if (!voiceEnabledRef.current || !autoAdvanceRef.current) return;
+                if (!wt.running) {
+                    if (wt.time >= wt.phaseLength - 0.05) {
+                        jumpPhase(wt, 1);
+                        wt.time = 0;
+                    }
+                    wt.running = true;
+                    progState.markDirty();
+                }
+            },
+        });
+    }
+
+    // Sincroniza narración de voz cuando arranca Play/Espacio o cambia al siguiente bloque narrativo
+    useEffect(() => {
+        let startedRunning = wt.running && !prevRunningRef.current;
+        prevRunningRef.current = wt.running;
+
+        if (!voiceEnabled || activeCommentaryNid < 0) {
+            return;
+        }
+        if (wt.running || startedRunning) {
+            speakNodeById(activeCommentaryNid, startedRunning && !sharedVoiceNarrator.isSpeaking());
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [wt.running, wt.phase, activeCommentaryNid, voiceEnabled, parasEl]);
 
     let prevPhase = useRef(-1);
     let upToDate = wt.commentary?.commentaryList.length ?? 0 > 0;
@@ -258,13 +362,75 @@ export const Commentary: React.FC = () => {
 
     return <>
         <div className={s.chapterControls}>
-            <button className={clsx(s.btn, s.prevNextBtn)} onClick={() => handlePhaseDeltaClick(-1)}>
+            <button className={clsx(s.btn, s.prevNextBtn)} onClick={() => handlePhaseDeltaClick(-1)} title="Capítulo anterior">
                 <FontAwesomeIcon icon={faChevronLeft} />
             </button>
-            <div className={s.chapterTitle}>Chapter: {phase.title}</div>
-            <button className={clsx(s.btn, s.prevNextBtn)} onClick={() => handlePhaseDeltaClick(1)}>
+            <div className={s.chapterTitle}>Capítulo: {phase.title}</div>
+            <button className={clsx(s.btn, s.prevNextBtn)} onClick={() => handlePhaseDeltaClick(1)} title="Siguiente capítulo">
                 <FontAwesomeIcon icon={faChevronRight} />
             </button>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5 px-2 py-1.5 mb-1.5 bg-slate-100 border border-slate-300 rounded text-xs text-slate-800">
+            <button
+                className={clsx(
+                    "px-2 py-1 rounded font-semibold flex items-center gap-1 cursor-pointer border",
+                    voiceEnabled ? "bg-emerald-600 text-white border-emerald-700" : "bg-white text-slate-700 border-slate-300"
+                )}
+                onClick={() => {
+                    let next = !voiceEnabled;
+                    setVoiceEnabled(next);
+                    if (!next) {
+                        sharedVoiceNarrator.stop();
+                    } else if (activeCommentaryNid >= 0) {
+                        speakNodeById(activeCommentaryNid, true);
+                    }
+                }}
+                title="Activar o silenciar la explicación por voz"
+            >
+                <FontAwesomeIcon icon={voiceEnabled ? faVolumeHigh : faVolumeXmark} />
+                <span>{voiceEnabled ? (isSpeaking ? 'Hablando…' : 'Voz ON') : 'Voz OFF'}</span>
+            </button>
+            <button
+                className="px-2 py-1 rounded bg-white border border-slate-300 hover:bg-blue-100 cursor-pointer font-medium"
+                onClick={() => speakNodeById(activeCommentaryNid, true)}
+                title="Leer en voz alta el bloque actual"
+            >
+                Leer bloque
+            </button>
+            <select
+                className="px-1.5 py-1 rounded bg-white border border-slate-300 text-xs"
+                value={voiceRate}
+                onChange={e => setVoiceRate(parseFloat(e.target.value))}
+                title="Velocidad de narración"
+            >
+                <option value={0.95}>0.95x</option>
+                <option value={1.1}>1.1x</option>
+                <option value={1.25}>1.25x</option>
+                <option value={1.45}>1.45x</option>
+            </select>
+            {voices.length > 0 && (
+                <select
+                    className="px-1.5 py-1 rounded bg-white border border-slate-300 text-xs max-w-[125px] truncate"
+                    value={voiceUri}
+                    onChange={e => setVoiceUri(e.target.value)}
+                    title="Seleccionar voz del navegador"
+                >
+                    <option value="">Voz ES (Auto)</option>
+                    {voices.slice(0, 20).map(v => (
+                        <option key={v.voiceURI} value={v.voiceURI}>
+                            {v.name} ({v.lang})
+                        </option>
+                    ))}
+                </select>
+            )}
+            <label className="flex items-center gap-1 ml-auto cursor-pointer select-none" title="Avanzar automáticamente al siguiente paso al terminar de hablar">
+                <input
+                    type="checkbox"
+                    checked={autoAdvance}
+                    onChange={e => setAutoAdvance(e.target.checked)}
+                />
+                <span>Auto-avanzar</span>
+            </label>
         </div>
         <div className={s.walkthroughViewport}>
             <div className={s.walkthroughText} tabIndex={0} onKeyDownCapture={handleKeyDown}>
@@ -283,11 +449,12 @@ export const Commentary: React.FC = () => {
             </div>
         </div>
         <div className={s.controls}>
-            <button className={clsx(s.btn, "flex-[2] bg-blue-300 border border-blue-600 hover:bg-blue-400")} onClick={handleContinueClick}>
-                <div>Continue</div>
+            <button className={clsx(s.btn, "flex-[2] bg-blue-300 border border-blue-600 hover:bg-blue-400 flex items-center justify-center gap-2")} onClick={handleContinueClick}>
+                <FontAwesomeIcon icon={wt.running ? faPause : faPlay} />
+                <div>{wt.running ? 'Pausar' : 'Play / Continuar'}</div>
             </button>
             <button className={clsx(s.btn, "ml-4 min-w-[100px] bg-white border border-blue-600 hover:bg-blue-200")} onClick={handleAdvanceClick}>
-                <div>Skip</div>
+                <div>Saltar paso</div>
             </button>
         </div>
     </>;
@@ -524,7 +691,7 @@ const SpaceToContinueHint: React.FC<{
 
     return <div className={"absolute flex justify-center pointer-events-none top-0 left-0 right-0"} style={{ top, transform: `translateY(20px)` }}>
         <div className={"flex-shrink py-2 px-4 bg-blue-200 shadow-md rounded-3xl pointer-events-auto text-black cursor-pointer"} onClick={onClick}>
-             Press <span className={s.key}>Space</span> to continue
+             Presiona <span className={s.key}>Espacio</span> o haz clic para continuar
         </div>
     </div>;
 }

@@ -19,11 +19,11 @@ export function walkthrough06_Projection(args: IWalkthroughArgs) {
 
     commentary(wt, null, 0)`
 
-After the self-attention process, we have outputs from each of the heads. These outputs are the
-appropriately mixed V vectors, influenced by the Q and K vectors.
+Después del proceso de autoatención, tenemos salidas de cada una de las cabezas. Estas salidas son los
+vectores V mezclados adecuadamente, influenciados por los vectores Q y K.
 
-To combine the ${c_blockRef('output vectors', outBlocks)} from each head, we simply stack them on top of each other. So, for time
-${c_dimRef('t = 4', DimStyle.T)}, we go from 3 vectors of length ${c_dimRef('A = 16', DimStyle.A)} to 1 vector of length ${c_dimRef('C = 48', DimStyle.C)}.`;
+Para combinar los ${c_blockRef('vectores de salida', outBlocks)} de cada cabeza, simplemente los apilamos uno encima del otro. Así, para el tiempo
+${c_dimRef('t = 4', DimStyle.T)}, pasamos de 3 vectores de longitud ${c_dimRef('A = 16', DimStyle.A)} a 1 vector de longitud ${c_dimRef('C = 48', DimStyle.C)}.`;
 
     breakAfter();
 
@@ -35,11 +35,11 @@ ${c_dimRef('t = 4', DimStyle.T)}, we go from 3 vectors of length ${c_dimRef('A =
 
     commentary(wt)`
 
-It's worth noting that in GPT, the length of the vectors within a head (${c_dimRef('A = 16', DimStyle.A)}) is equal to ${c_dimRef('C', DimStyle.C)} / num_heads.
-This ensures that when we stack them back together, we get the original length, ${c_dimRef('C', DimStyle.C)}.
+Cabe señalar que, en GPT, la longitud de los vectores dentro de una cabeza (${c_dimRef('A = 16', DimStyle.A)}) es igual a ${c_dimRef('C', DimStyle.C)} / num_heads.
+Esto garantiza que, cuando los volvamos a apilar juntos, obtengamos la longitud original, ${c_dimRef('C', DimStyle.C)}.
 
-From here, we perform the projection to get the output of the layer. This is a simple matrix-vector
-multiplication on a per-column basis, with a bias added.`;
+A partir de aquí, realizamos la proyección para obtener la salida de la capa. Esto es una simple
+multiplicación matriz-vector columna por columna, sumando un sesgo (bias).`;
 
     breakAfter();
 
@@ -49,9 +49,9 @@ multiplication on a per-column basis, with a bias added.`;
 
     commentary(wt)`
 
-Now we have the output of the self-attention layer. Instead of passing this output directly to the
-next phase, we add it element-wise to the input embedding. This process, denoted by the green
-vertical arrow, is called the _residual connection_ or _residual pathway_.
+Ahora tenemos la salida de la capa de autoatención. En lugar de pasar esta salida directamente a la
+siguiente fase, la sumamos elemento a elemento al embedding de entrada. Este proceso, indicado por la
+flecha vertical verde, se denomina _conexión residual_ o _vía residual_.
 `;
 
     breakAfter();
@@ -65,11 +65,11 @@ vertical arrow, is called the _residual connection_ or _residual pathway_.
 
     commentary(wt)`
 
-Like layer normalization, the residual pathway is important for enabling effective learning in deep
-neural networks.
+Al igual que la normalización de capas, la vía residual es importante para permitir un aprendizaje eficaz en redes
+neuronales profundas.
 
-Now with the result of self-attention in hand, we can pass it onto the next section of the transformer:
-the feed-forward network.
+Ahora, con el resultado de la autoatención en mano, podemos pasarlo a la siguiente sección del transformer:
+la red feed-forward.
 `;
 
     breakAfter();

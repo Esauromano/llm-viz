@@ -22,7 +22,14 @@ export const ModelSelectorToolbar: React.FC<{
                 example.enabled = true;
             }
             progState.currExampleId = egIndex;
-            progState.camera.desiredCamera = example.camera;
+            if (egIndex >= 3 && example.layout?.residual0) {
+                let obj = example.layout.residual0;
+                let modelMtx = progState.camera.modelMtx.mul(Mat4f.fromTranslation(example.offset));
+                let center = modelMtx.mulVec3Proj(new Vec3(obj.x, obj.y, obj.z));
+                progState.camera.desiredCamera = { center, angle: new Vec3(240, 22, 1850) };
+            } else {
+                progState.camera.desiredCamera = example.camera;
+            }
             progState.markDirty();
         }
 
@@ -59,17 +66,19 @@ export const ModelSelectorToolbar: React.FC<{
     }
 
     return <div className='absolute top-0 left-0 flex flex-col'>
-        <div className='mt-2 ml-2 flex flex-row'>
+        <div className='mt-2 ml-2 flex flex-row flex-wrap max-w-[520px]'>
             {makeButton(0)}
             {makeButton(-1)}
             {makeButton(1)}
             {makeButton(2)}
+            {makeButton(3)}
+            {makeButton(4)}
         </div>
         <div className='ml-2 flex flex-row'>
-            <div className={clsx('m-2 p-2 bg-white min-w-[2rem] flex justify-center rounded shadow cursor-pointer hover:bg-blue-300')} onClick={onExpandClick}>
+            <div className={clsx('m-2 p-2 bg-white min-w-[2rem] flex justify-center rounded shadow cursor-pointer hover:bg-blue-300')} onClick={onExpandClick} title="Vista completa del modelo">
                 <FontAwesomeIcon icon={faExpand} />
             </div>
-            <div className={clsx('m-2 p-2 bg-white min-w-[2rem] flex justify-center rounded shadow cursor-pointer hover:bg-blue-300')} onClick={onMagnifyClick}>
+            <div className={clsx('m-2 p-2 bg-white min-w-[2rem] flex justify-center rounded shadow cursor-pointer hover:bg-blue-300')} onClick={onMagnifyClick} title="Acercar al bloque de entrada">
                 <FontAwesomeIcon icon={faMagnifyingGlass} />
             </div>
         </div>

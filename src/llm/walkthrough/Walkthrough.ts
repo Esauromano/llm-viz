@@ -85,23 +85,23 @@ export function initWalkthrough() {
         phaseTransitiveData: null as any,
         phaseList: [{
             groupId: PhaseGroup.Intro,
-            title: 'Introduction',
+            title: 'Introducción',
             phases: [
-                { id: Phase.Intro_Intro, title: 'Overview' },
-                { id: Phase.Intro_Prelim, title: 'Preliminary' },
+                { id: Phase.Intro_Intro, title: 'Resumen' },
+                { id: Phase.Intro_Prelim, title: 'Preliminares' },
             ],
         }, {
             groupId: PhaseGroup.Detailed_Input,
-            title: 'Detailed',
+            title: 'Detallado',
             phases: [
                 { id: Phase.Input_Detail_Embedding, title: 'Embedding' },
                 { id: Phase.Input_Detail_LayerNorm, title: 'Layer Norm' },
-                { id: Phase.Input_Detail_SelfAttention, title: 'Self Attention' },
-                { id: Phase.Input_Detail_Projection, title: 'Projection' },
+                { id: Phase.Input_Detail_SelfAttention, title: 'Autoatención' },
+                { id: Phase.Input_Detail_Projection, title: 'Proyección' },
                 { id: Phase.Input_Detail_Mlp, title: 'MLP' },
                 { id: Phase.Input_Detail_Transformer, title: 'Transformer' },
                 { id: Phase.Input_Detail_Softmax, title: 'Softmax' },
-                { id: Phase.Input_Detail_Output, title: 'Output' },
+                { id: Phase.Input_Detail_Output, title: 'Salida' },
             ],
         }] as IPhaseGroup[],
     };

@@ -96,24 +96,24 @@ export const TocDiagram: React.FC<{
 
     let structure: IEl = {
         type: ElType.Block, height: 0, color: '#eee', special: 'llm', padX: 2.0, padY: 1.0, id: 'llm', items: [
-            { type: ElType.Cell, label: 'tok embed', height: 1, width: 4, color: colors.tokEmbed, id: 'tokEmbed' },
+            { type: ElType.Cell, label: 'embed tok', height: 1, width: 4, color: colors.tokEmbed, id: 'tokEmbed' },
             { type: ElType.PosEmbed, height: 1.8, id: 'posEmbed' },
             { type: ElType.Block, height: 0, padX: 3, padY: 0, color: '#ddd', special: 'transformer', id: 'transformer', items: [
                 { type: ElType.Gap, height: 1.2, gapType: 'exit', arrow: true },
-                { type: ElType.Cell, height: 1, label: 'layer norm', width: widthStd, color: colors.ln, id: 'ln1' },
+                { type: ElType.Cell, height: 1, label: 'norm. capa', width: widthStd, color: colors.ln, id: 'ln1' },
                 { type: ElType.Gap, height: exitGap, gapType: 'multihead', arrow: true },
-                { type: ElType.Cell, height: 2, label: ['multi-head, causal', 'self-attention'], width: widthMultihead, color: colors.multihead, id: 'selfAttend' },
+                { type: ElType.Cell, height: 2, label: ['multicabeza, causal', 'autoatención'], width: widthMultihead, color: colors.multihead, id: 'selfAttend' },
                 { type: ElType.Gap, height: plusGap, gapType: 'add' },
                 { type: ElType.Gap, height: exitGap, gapType: 'exit', arrow: true },
-                { type: ElType.Cell, height: 1, label: 'layer norm', width: widthStd, color: colors.ln, id: 'ln2' },
+                { type: ElType.Cell, height: 1, label: 'norm. capa', width: widthStd, color: colors.ln, id: 'ln2' },
                 { type: ElType.Gap, height: smallGap, arrow: true },
                 { type: ElType.Cell, height: 2, label: ['feed', 'forward'], width: widthFeedForward, color: colors.feedForward, id: 'feedForward' },
                 { type: ElType.Gap, height: plusGap, gapType: 'add' },
             ] },
             { type: ElType.Gap, height: smallGap, arrow: true },
-            { type: ElType.Cell, height: 1, label: 'layer norm', width: widthStd, color: colors.ln, id: 'lnf' },
+            { type: ElType.Cell, height: 1, label: 'norm. capa', width: widthStd, color: colors.ln, id: 'lnf' },
             { type: ElType.Gap, height: smallGap, arrow: true },
-            { type: ElType.Cell, label: 'linear', height: 1, width: widthStd, color: colors.linear, id: 'linear' },
+            { type: ElType.Cell, label: 'lineal', height: 1, width: widthStd, color: colors.linear, id: 'linear' },
             { type: ElType.Gap, height: smallGap, arrow: true },
             { type: ElType.Cell, label: 'softmax', height: 1, width: widthStd, color: colors.softmax, id: 'softmaxOut' },
         ]
@@ -129,18 +129,18 @@ export const TocDiagram: React.FC<{
     }
 
     entryGroups.push({ groupName: 'Intro', entries: [] });
-    makeEntry(Phase.Intro_Intro, 'Introduction', []);
-    makeEntry(Phase.Intro_Prelim, 'Preliminaries', []);
+    makeEntry(Phase.Intro_Intro, 'Introducción', []);
+    makeEntry(Phase.Intro_Prelim, 'Preliminares', []);
 
-    entryGroups.push({ groupName: 'Components', entries: [] });
+    entryGroups.push({ groupName: 'Componentes', entries: [] });
     makeEntry(Phase.Input_Detail_Embedding, 'Embedding', ['tokEmbed', 'posEmbed'], true);
     makeEntry(Phase.Input_Detail_LayerNorm, 'Layer Norm', ['ln1', 'ln2', 'lnf']);
-    makeEntry(Phase.Input_Detail_SelfAttention, 'Self Attention', ['selfAttend']);
-    makeEntry(Phase.Input_Detail_Projection, 'Projection', ['selfAttend']);
+    makeEntry(Phase.Input_Detail_SelfAttention, 'Autoatención', ['selfAttend']);
+    makeEntry(Phase.Input_Detail_Projection, 'Proyección', ['selfAttend']);
     makeEntry(Phase.Input_Detail_Mlp, 'MLP', ['feedForward']);
     makeEntry(Phase.Input_Detail_Transformer, 'Transformer', ['transformer']);
     makeEntry(Phase.Input_Detail_Softmax, 'Softmax', ['softmaxOut']);
-    makeEntry(Phase.Input_Detail_Output, 'Output', ['lnf', 'linear', 'softmaxOut'], true);
+    makeEntry(Phase.Input_Detail_Output, 'Salida', ['lnf', 'linear', 'softmaxOut'], true);
 
     function calcSizes(el: IEl): void {
         el.padX = el.padX ?? 0;
@@ -300,7 +300,7 @@ export const TocDiagram: React.FC<{
 
                 content = <>
                     <line className={s.gap} x1={center.x} x2={center.x} y1={0} y2={size.y} stroke={colors.line} />
-                    <text fontSize={11} textAnchor='end' x={textX} y={center.y + 0.25 * fontSize}>pos embed</text>
+                    <text fontSize={11} textAnchor='end' x={textX} y={center.y + 0.25 * fontSize}>embed pos</text>
                     <circle cx={embedX} cy={center.y} r={10} stroke={colors.line} fill='none' />;
                     <line x1={embedX + 14} x2={center.x - 10} y1={center.y} y2={center.y} stroke={colors.line} strokeWidth={1} />;
                     <text textAnchor='middle' x={embedX} y={center.y + 5} fontSize={18}>~</text>
@@ -560,7 +560,7 @@ export const TocDiagram: React.FC<{
     let titleAbove = false;
 
     return <div>
-        {titleAbove && <div className={s.tocTitle}>Table of Contents</div>}
+        {titleAbove && <div className={s.tocTitle}>Tabla de contenido</div>}
         <div className={s.tocDiagram}>
             <svg viewBox={`0 0 310 ${height}`} width={'310px'} height={height} ref={setDiagramEl}>
                 {exampleInfo?.node}
@@ -571,7 +571,7 @@ export const TocDiagram: React.FC<{
                 {renderTocToDigramLines()}
             </svg>
             <div className={s.toc}>
-                {!titleAbove && <div className={s.tocTitle}>Table of Contents</div>}
+                {!titleAbove && <div className={s.tocTitle}>Tabla de contenido</div>}
                 {entryGroups.map((group, i) => {
 
                     return <React.Fragment key={i}>

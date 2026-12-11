@@ -31,11 +31,11 @@ export function walkthrough04_SelfAttention(args: IWalkthroughArgs) {
     wt.dimHighlightBlocks = [layout.residual0, block0.ln1.lnResid, ...head2.cubes];
 
     commentary(wt, null, 0)`
-The self-attention layer is perhaps the heart of the Transformer and of GPT. It's the phase where the
-columns in our input embedding matrix "talk" to each other. Up until now, and in all other phases,
-the columns can be regarded independently.
+La capa de autoatención (self-attention) es quizás el corazón del Transformer y de GPT. Es la fase donde las
+columnas de nuestra matriz de embedding de entrada "hablan" entre sí. Hasta ahora, y en todas las demás fases,
+las columnas pueden tratarse de forma independiente.
 
-The self-attention layer is made up of several heads, and we'll focus on one of them for now.`;
+La capa de autoatención está compuesta por varias cabezas (heads), y por ahora nos centraremos en una de ellas.`;
     breakAfter();
     let t_moveCamera = afterTime(null, 1.0);
     let t_highlightHeads = afterTime(null, 2.0);
@@ -44,18 +44,18 @@ The self-attention layer is made up of several heads, and we'll focus on one of 
 
     breakAfter();
     commentary(wt)`
-The first step is to produce three vectors for each of the ${c_dimRef('T', DimStyle.T)} columns from the ${c_blockRef('normalized input embedding matrix', block0.ln1.lnResid)}.
-These vectors are the Q, K, and V vectors:
+El primer paso es producir tres vectores para cada una de las ${c_dimRef('T', DimStyle.T)} columnas a partir de la ${c_blockRef('matriz de embedding de entrada normalizada', block0.ln1.lnResid)}.
+Estos vectores son los vectores Q, K y V:
 
 ${embedInline(<ul>
-    <li>Q: <BlockText blk={head2.qBlock}>Query vector</BlockText></li>
-    <li>K: <BlockText blk={head2.kBlock}>Key vector</BlockText></li>
-    <li>V: <BlockText blk={head2.vBlock}>Value vector</BlockText></li>
+    <li>Q: <BlockText blk={head2.qBlock}>Vector Query (consulta)</BlockText></li>
+    <li>K: <BlockText blk={head2.kBlock}>Vector Key (clave)</BlockText></li>
+    <li>V: <BlockText blk={head2.vBlock}>Vector Value (valor)</BlockText></li>
 </ul>)}
 
-To produce one of these vectors, we perform a matrix-vector multiplication with a bias added. Each
-output cell is some linear combination of the input vector. E.g. for the ${c_blockRef('Q vectors', head2.qBlock)}, this is done with a dot product between
-a row of the ${c_blockRef('Q-weight matrix', head2.qWeightBlock)} and a column of the ${c_blockRef('input matrix', block0.ln1.lnResid)}.`;
+Para producir uno de estos vectores, realizamos una multiplicación matriz-vector sumando un sesgo (bias). Cada
+celda de salida es una combinación lineal del vector de entrada. Por ejemplo, para los ${c_blockRef('vectores Q', head2.qBlock)}, esto se hace mediante un producto punto entre
+una fila de la ${c_blockRef('matriz de pesos Q', head2.qWeightBlock)} y una columna de la ${c_blockRef('matriz de entrada', block0.ln1.lnResid)}.`;
     breakAfter();
 
     let t_focusQCol = afterTime(null, 1.0);
@@ -63,9 +63,9 @@ a row of the ${c_blockRef('Q-weight matrix', head2.qWeightBlock)} and a column o
 
     breakAfter();
     commentary(wt)`
-The dot product operation, which we'll see a lot of, is quite simple: We pair each element from
-the first vector with the corresponding element from the second vector, multiply the pairs together
-and then add the results up.`;
+La operación de producto punto, que veremos mucho, es bastante sencilla: emparejamos cada elemento del
+primer vector con el elemento correspondiente del segundo vector, multiplicamos los pares entre sí
+y luego sumamos los resultados.`;
     breakAfter();
 
     let t_moveDotCells = afterTime(null, 2.0, 0.5);
@@ -79,11 +79,11 @@ and then add the results up.`;
     breakAfter();
     commentary(wt)`
 
-This is a general and simple way of ensuring each output element can be influenced by all the
-elements in the input vector (where that influence is determined by the weights). Hence its frequent
-appearance in neural networks.
+Esta es una forma general y simple de garantizar que cada elemento de salida pueda verse influenciado por todos los
+elementos del vector de entrada (donde dicha influencia está determinada por los pesos). De ahí su frecuente
+aparición en las redes neuronales.
 
-We repeat this operation for each output cell in the Q, K, V vectors:`;
+Repetimos esta operación para cada celda de salida en los vectores Q, K y V:`;
     breakAfter();
 
     let t_revertFocusCol = afterTime(null, 0.25, 0.5);
@@ -92,22 +92,22 @@ We repeat this operation for each output cell in the Q, K, V vectors:`;
 
     breakAfter();
     commentary(wt)`
-What do we do with our Q (query), K (key), and V (value) vectors? The naming
-gives us a hint: "key" and "value" are reminiscent of a dictionary in software, with keys mapping to
-values. Then "query" is what we use to look up the value.
+¿Qué hacemos con nuestros vectores Q (query / consulta), K (key / clave) y V (value / valor)? Su nombre
+nos da una pista: "key" y "value" recuerdan a un diccionario en software, donde las claves se asignan a
+valores. Luego, "query" es lo que usamos para buscar el valor.
 
 ${embedInline(<div className='ml-4'>
-    <div className='mt-1 text-center italic'>Software analogy</div>
-    <div className='text-sm mt-1 mb-1 text-gray-600'>Lookup table:</div>
-    <div className='font-mono'>{'table = { "key0": "value0", "key1": "value1", ... }'}</div>
-    <div className='text-sm mt-1 mb-1 text-gray-600'>Query Process:</div>
-    <div className='font-mono'>{'table["key1"] => "value1"'}</div>
+    <div className='mt-1 text-center italic'>Analogía de software</div>
+    <div className='text-sm mt-1 mb-1 text-gray-600'>Tabla de búsqueda:</div>
+    <div className='font-mono'>{'tabla = { "clave0": "valor0", "clave1": "valor1", ... }'}</div>
+    <div className='text-sm mt-1 mb-1 text-gray-600'>Proceso de consulta:</div>
+    <div className='font-mono'>{'tabla["clave1"] => "valor1"'}</div>
 </div>)}
 
-In the case of self-attention, instead of returning a single entry, we return some weighted
-combination of the entries. To find that weighting, we take a dot product between a Q vector and each
-of the K vectors. We normalize that weighting, before finally using it to multiply with the
-corresponding V vector, and then adding them all up.
+En el caso de la autoatención, en lugar de devolver una sola entrada, devolvemos una combinación ponderada
+de las entradas. Para hallar esa ponderación, calculamos un producto punto entre un vector Q y cada uno
+de los vectores K. Normalizamos esa ponderación, antes de multiplicarla finalmente por el
+vector V correspondiente y sumarlo todo.
 
 ${embedInline((() => {
     let keyCol = dimStyleColor(DimStyle.Intermediates);
@@ -115,8 +115,8 @@ ${embedInline((() => {
     let qCol = dimStyleColor(DimStyle.Aggregates);
 
     return <div className='ml-4'>
-        <div className='mt-1 text-center italic'>Self Attention</div>
-        <div className='text-sm mt-2 mb-1 text-gray-600'>Lookup table:</div>
+        <div className='mt-1 text-center italic'>Autoatención</div>
+        <div className='text-sm mt-2 mb-1 text-gray-600'>Tabla de búsqueda:</div>
         <div className='font-mono flex items-center'>K:
             <div className='mx-2 my-1'>{makeTextVector(keyCol)}</div>
             <div className='mx-2 my-1'>{makeTextVector(keyCol)}</div>
@@ -127,7 +127,7 @@ ${embedInline((() => {
             <div className='mx-2 my-1'>{makeTextVector(valCol)}</div>
             <div className='mx-2 my-1'>{makeTextVector(valCol)}</div>
         </div>
-        <div className='text-sm mt-2 mb-1 text-gray-600'>Query Process:</div>
+        <div className='text-sm mt-2 mb-1 text-gray-600'>Proceso de consulta:</div>
         <div className='font-mono flex items-center'>
             <div className='flex items-center'>Q: <div className='mx-2 my-1'>{makeTextVector(qCol)}</div></div>
         </div>
@@ -137,10 +137,10 @@ ${embedInline((() => {
             <div className='flex items-center mx-2'>w2 = <div className='m-1'>{makeTextVector(qCol)}</div>.<div className='m-1'>{makeTextVector(keyCol)}</div></div>
         </div>
         <div className='font-mono flex items-center my-2'>
-            [w0n, w1n, w2n] =&nbsp;<span className='italic'>normalization</span>([w0, w1, w2])
+            [w0n, w1n, w2n] =&nbsp;<span className='italic'>normalización</span>([w0, w1, w2])
         </div>
         <div className='font-mono flex items-center'>
-            result =
+            resultado =
             w0n * <div className='ml-2 mr-2 my-1'>{makeTextVector(valCol)}</div>&nbsp;+&nbsp;
             w1n * <div className='ml-2 mr-2 my-1'>{makeTextVector(valCol)}</div>&nbsp;+&nbsp;
             w2n * <div className='ml-2 mr-2 my-1'>{makeTextVector(valCol)}</div>
@@ -149,8 +149,8 @@ ${embedInline((() => {
     </div>;
 })())}
 
-For a more concrete example, let's look at the 6th column (${c_dimRef('t = 5', DimStyle.T)}), from which
-we will query from:`;
+Para un ejemplo más concreto, veamos la 6.ª columna (${c_dimRef('t = 5', DimStyle.T)}), desde la cual
+realizaremos la consulta:`;
     breakAfter();
 
     let t_focusQKVCols = afterTime(null, 1.0);
@@ -160,30 +160,30 @@ we will query from:`;
 // columns each have a K (key) vector, which represents the information that that column has, and our
 // Q (query) vector is what information is relevant to us.
     commentary(wt)`
-The {K, V} entries of our lookup are the 6 columns in the past, and the Q value is the current time.
+Las entradas {K, V} de nuestra búsqueda son las 6 columnas anteriores, y el valor Q corresponde al instante actual.
 
-We first calculate the dot product between the ${c_blockRef('Q vector', head2.qBlock)} of the current column (${c_dimRef('t = 5', DimStyle.T)}) and the ${c_blockRef('K vectors', head2.kBlock)}
-of each of the those previous columns. These are then stored in the corresponding row (${c_dimRef('t = 5', DimStyle.T)})
-of the ${c_blockRef('attention matrix', head2.attnMtx)}.`;
+Primero calculamos el producto punto entre el ${c_blockRef('vector Q', head2.qBlock)} de la columna actual (${c_dimRef('t = 5', DimStyle.T)}) y los ${c_blockRef('vectores K', head2.kBlock)}
+de cada una de esas columnas previas. Luego estos valores se almacenan en la fila correspondiente (${c_dimRef('t = 5', DimStyle.T)})
+de la ${c_blockRef('matriz de atención', head2.attnMtx)}.`;
     breakAfter();
 
     let t_processAttnRow = afterTime(null, 3.0);
 
     breakAfter();
     commentary(wt)`
-These dot products are a way of measuring the similarity between the two vectors. If they're very
-similar, the dot product will be large. If they're very different, the dot product will be small or
-negative.
+Estos productos punto son una forma de medir la similitud entre los dos vectores. Si son muy
+similares, el producto punto será grande. Si son muy diferentes, el producto punto será pequeño o
+negativo.
 
-The idea of only using the query against past keys makes this _causal_ self-attention. That is,
-tokens can't "see into the future".
+La idea de usar la consulta únicamente contra claves pasadas hace que esto sea autoatención _causal_. Es decir,
+los tokens no pueden "ver hacia el futuro".
 
-Another element is that after we take the dot product, we divide by sqrt(${c_dimRef('A', DimStyle.A)}), where
-${c_dimRef('A', DimStyle.A)} is the length of the Q/K/V vectors. This scaling is done to prevent large values from
-dominating the normalization (softmax) in the next step.
+Otro elemento es que, después de calcular el producto punto, dividimos por sqrt(${c_dimRef('A', DimStyle.A)}), donde
+${c_dimRef('A', DimStyle.A)} es la longitud de los vectores Q/K/V. Este escalado se realiza para evitar que los valores grandes
+dominen la normalización (softmax) en el siguiente paso.
 
-We'll mostly skip over the softmax operation (described later); suffice it to say, each row is normalized to sum
-to 1.`;
+Pasaremos por alto en gran medida la operación softmax (descrita más adelante); basta decir que cada fila se normaliza para que sume
+1.`;
     breakAfter();
 
     let t_processAttnSmAggRow = afterTime(null, 1.0);
@@ -191,9 +191,9 @@ to 1.`;
 
     breakAfter();
     commentary(wt)`
-Finally, we can produce the output vector for our column (${c_dimRef('t = 5', DimStyle.T)}). We look at the (${c_dimRef('t = 5', DimStyle.T)}) row of the
-${c_blockRef('normalized self-attention matrix', head2.attnMtxSm)} and for each element, multiply the corresponding ${c_blockRef('V vector', head2.vBlock)} of the
-other columns element-wise.`;
+Finalmente, podemos producir el vector de salida para nuestra columna (${c_dimRef('t = 5', DimStyle.T)}). Observamos la fila (${c_dimRef('t = 5', DimStyle.T)}) de la
+${c_blockRef('matriz de autoatención normalizada', head2.attnMtxSm)} y, para cada elemento, multiplicamos elemento a elemento el ${c_blockRef('vector V', head2.vBlock)} correspondiente de las
+otras columnas.`;
     breakAfter();
 
     let t_zoomVOutput = afterTime(null, 0.4, 0.5);
@@ -207,10 +207,10 @@ other columns element-wise.`;
 
     breakAfter();
     commentary(wt)`
-Then we can add these up to produce the output vector. Thus, the output vector will be dominated by
-V vectors from columns that have high scores.
+Luego podemos sumarlos para producir el vector de salida. Así, el vector de salida estará dominado por
+los vectores V de las columnas que tienen puntuaciones altas.
 
-Now we know the process, let's run it for all the columns.`;
+Ahora que conocemos el proceso, ejecutémoslo para todas las columnas.`;
 
     breakAfter();
 
@@ -220,10 +220,10 @@ Now we know the process, let's run it for all the columns.`;
 
     breakAfter();
     commentary(wt)`
-And that's the process for a head of the self-attention layer. So the main goal of self-attention is
-that each column wants to find relevant information from other columns and extract their values, and
-does so by comparing its _query_ vector to the _keys_ of those other columns. With the added restriction
-that it can only look in the past.
+Y ese es el proceso para una cabeza de la capa de autoatención. Así que el objetivo principal de la autoatención es
+que cada columna busca encontrar información relevante en otras columnas y extraer sus valores, y lo
+hace comparando su vector _query_ (consulta) con las _keys_ (claves) de esas otras columnas. Con la restricción adicional
+de que solo puede mirar hacia el pasado.
 `;
 
 // Running this process for all the columns produces our self-attention matrix, which is a square
