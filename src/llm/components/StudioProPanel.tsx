@@ -6,8 +6,8 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCalculator, faChevronRight, faCode, faLayerGroup, faMicrochip, faPlay, faVolumeHigh, faXmark } from '@fortawesome/free-solid-svg-icons';
 import { useProgramState } from '../Sidebar';
 import { BlKDepSpecial, IBlkDef } from '../GptModelLayout';
+import { focusModelExample } from '../Program';
 import { sharedVoiceNarrator } from './VoiceNarrator';
-import { Vec3 } from '@/src/utils/vector';
 
 interface IArchPreset {
     id: string;
@@ -31,10 +31,10 @@ const ARCH_PRESETS: IArchPreset[] = [
     { id: 'nano', name: 'nano-gpt (Demo)', family: 'clásico', paramsB: 0.000085, nLayers: 3, hiddenC: 48, nQHeads: 3, nKvHeads: 3, headDim: 16, norm: 'LayerNorm', posEnc: 'Learned Abs', mlp: 'GELU (2 mat)', ctxMax: 11, vocab: 3, exampleIdx: -1 },
     { id: 'gpt2s', name: 'GPT-2 Small', family: 'clásico', paramsB: 0.124, nLayers: 12, hiddenC: 768, nQHeads: 12, nKvHeads: 12, headDim: 64, norm: 'LayerNorm', posEnc: 'Learned Abs', mlp: 'GELU (2 mat)', ctxMax: 1024, vocab: 50257, exampleIdx: 0 },
     { id: 'qwen3_4b', name: 'Qwen3-4B (Tu localtools)', family: 'moderno', paramsB: 4.0, nLayers: 36, hiddenC: 2560, nQHeads: 32, nKvHeads: 8, headDim: 80, norm: 'RMSNorm', posEnc: 'RoPE 1M', mlp: 'SwiGLU (3 mat)', ctxMax: 65536, vocab: 151936, exampleIdx: 3 },
-    { id: 'qwen_coder7', name: 'Qwen2.5-Coder-7B', family: 'moderno', paramsB: 7.6, nLayers: 28, hiddenC: 3584, nQHeads: 28, nKvHeads: 4, headDim: 128, norm: 'RMSNorm', posEnc: 'RoPE YARN', mlp: 'SwiGLU (3 mat)', ctxMax: 131072, vocab: 152064, exampleIdx: 3 },
-    { id: 'llama3_8b', name: 'Llama-3.1-8B (GQA)', family: 'moderno', paramsB: 8.03, nLayers: 32, hiddenC: 4096, nQHeads: 32, nKvHeads: 8, headDim: 128, norm: 'RMSNorm', posEnc: 'RoPE 128k', mlp: 'SwiGLU (3 mat)', ctxMax: 131072, vocab: 128256, exampleIdx: 4 },
-    { id: 'qwen_coder14', name: 'Qwen2.5-Coder-14B', family: 'moderno', paramsB: 14.7, nLayers: 48, hiddenC: 5120, nQHeads: 40, nKvHeads: 8, headDim: 128, norm: 'RMSNorm', posEnc: 'RoPE', mlp: 'SwiGLU (3 mat)', ctxMax: 131072, vocab: 152064 },
-    { id: 'qwen_27b', name: 'Qwen3.8-27B (Tu localdeep)', family: 'moderno', paramsB: 27.0, nLayers: 64, hiddenC: 5120, nQHeads: 40, nKvHeads: 8, headDim: 128, norm: 'RMSNorm', posEnc: 'RoPE', mlp: 'SwiGLU (3 mat)', ctxMax: 65536, vocab: 151936 },
+    { id: 'qwen_coder7', name: 'Qwen2.5-Coder-7B', family: 'moderno', paramsB: 7.6, nLayers: 28, hiddenC: 3584, nQHeads: 28, nKvHeads: 4, headDim: 128, norm: 'RMSNorm', posEnc: 'RoPE YARN', mlp: 'SwiGLU (3 mat)', ctxMax: 131072, vocab: 152064, exampleIdx: 4 },
+    { id: 'llama3_8b', name: 'Llama-3.1-8B (GQA)', family: 'moderno', paramsB: 8.03, nLayers: 32, hiddenC: 4096, nQHeads: 32, nKvHeads: 8, headDim: 128, norm: 'RMSNorm', posEnc: 'RoPE 128k', mlp: 'SwiGLU (3 mat)', ctxMax: 131072, vocab: 128256, exampleIdx: 5 },
+    { id: 'qwen_coder14', name: 'Qwen2.5-Coder-14B', family: 'moderno', paramsB: 14.7, nLayers: 48, hiddenC: 5120, nQHeads: 40, nKvHeads: 8, headDim: 128, norm: 'RMSNorm', posEnc: 'RoPE', mlp: 'SwiGLU (3 mat)', ctxMax: 131072, vocab: 152064, exampleIdx: 6 },
+    { id: 'qwen_27b', name: 'Qwen3.8-27B (Tu localdeep)', family: 'moderno', paramsB: 27.0, nLayers: 64, hiddenC: 5120, nQHeads: 40, nKvHeads: 8, headDim: 128, norm: 'RMSNorm', posEnc: 'RoPE', mlp: 'SwiGLU (3 mat)', ctxMax: 65536, vocab: 151936, exampleIdx: 7 },
     { id: 'gpt3', name: 'GPT-3 (Referencia 175B)', family: 'clásico', paramsB: 175.0, nLayers: 96, hiddenC: 12288, nQHeads: 96, nKvHeads: 96, headDim: 128, norm: 'LayerNorm', posEnc: 'Learned Abs', mlp: 'GELU (2 mat)', ctxMax: 2048, vocab: 50257, exampleIdx: 2 },
 ];
 
@@ -261,19 +261,7 @@ export const StudioProPanel: React.FC = () => {
 
     function focusExampleIn3D(exampleIdx: number | undefined) {
         if (exampleIdx === undefined) return;
-        let ex = progState.examples[exampleIdx] ?? progState.mainExample;
-        if (!ex) return;
-        ex.enabled = true;
-        progState.currExampleId = exampleIdx;
-        if (ex.camera) {
-            progState.camera.desiredCamera = ex.camera;
-        } else {
-            progState.camera.desiredCamera = {
-                center: ex.offset.add(new Vec3(-4000, 0, -4000)),
-                angle: new Vec3(240, 22, 1900),
-            };
-        }
-        progState.markDirty();
+        focusModelExample(progState, exampleIdx);
     }
 
     const vramSpec = useMemo(() => {
@@ -299,7 +287,7 @@ export const StudioProPanel: React.FC = () => {
         return (
             <button
                 onClick={() => setOpen(true)}
-                className="absolute top-3 right-3 z-20 flex items-center gap-2 px-3.5 py-2 rounded-lg bg-slate-900 text-amber-300 border border-amber-500/50 shadow-lg hover:bg-slate-800 cursor-pointer text-xs font-bold tracking-wide"
+                className="absolute bottom-3 right-3 z-20 flex items-center gap-2 px-3.5 py-2 rounded-lg bg-slate-900 text-amber-300 border border-amber-500/50 shadow-lg hover:bg-slate-800 cursor-pointer text-xs font-bold tracking-wide"
                 title="Abrir mejoras modernas: Qwen3/Llama, Prompt Vivo :3083, VRAM 24GB e Inspector Matemático"
             >
                 <FontAwesomeIcon icon={faMicrochip} />

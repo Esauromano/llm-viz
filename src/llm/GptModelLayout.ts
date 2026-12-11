@@ -897,9 +897,17 @@ export function genGptModelLayout(shape: IModelShape, gptGpuModel: IGptModelLink
     //     xM: 0, zM: 0,
     // });
 
-    let weightCount = vocabSize*C + T*C +
-        nBlocks * ((2*C + 4*C*C + C + 3*C) + // self attn
-                   (2*C + 4*C + 8*C*C + C)) + 2*C; // mlp
+    let nKvHeads = shape.nKvHeads ?? nHeads;
+    let isGqaOrSwiglu = shape.nKvHeads !== undefined || shape.mlpHidden !== undefined;
+    let mlpInner = shape.mlpHidden ?? 4 * C;
+    let qkvParamsPerLayer = C * (nHeads * A) + 2 * C * (nKvHeads * A) + (nHeads * A) * C;
+    let mlpParamsPerLayer = isGqaOrSwiglu ? 3 * C * mlpInner : (2 * C + 4 * C + 8 * C * C + C);
+    let normParamsPerLayer = isGqaOrSwiglu ? 2 * C : 4 * C;
+    let weightCount = isGqaOrSwiglu
+        ? vocabSize * C * 2 + nBlocks * (qkvParamsPerLayer + mlpParamsPerLayer + normParamsPerLayer) + C
+        : vocabSize * C + T * C +
+          nBlocks * ((2 * C + 4 * C * C + C + 3 * C) + // self attn
+                     (2 * C + 4 * C + 8 * C * C + C)) + 2 * C; // mlp
 
     // let decoderCount = vocabSize * C; (excluded from the weight count apparently)
 

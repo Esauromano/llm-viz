@@ -38,6 +38,11 @@ yarn-error.log*
 !.env*.example
 
 # vercel
+
+# E2E snapshots & Next.js dev agent stubs
+/tests/e2e/snapshots/
+/AGENTS.md
+/CLAUDE.md
 .vercel
 
 # typescript

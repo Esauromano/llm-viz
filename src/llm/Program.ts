@@ -137,24 +137,64 @@ export function initProgramState(canvasEl: HTMLCanvasElement, fontAtlasData: IFo
         vocabSize: 50257,
     };
 
-    let qwen3Shape: IModelShape = {
+    let qwen3_4bShape: IModelShape = {
         B: 1,
         T: 1024,
         C: 2560,
         nHeads: 32,
+        nKvHeads: 8,
+        mlpHidden: 9728,
         A: 2560 / 32,
         nBlocks: 36,
         vocabSize: 151936,
     };
 
-    let llama3Shape: IModelShape = {
+    let qwen25_7bShape: IModelShape = {
+        B: 1,
+        T: 1024,
+        C: 3584,
+        nHeads: 28,
+        nKvHeads: 4,
+        mlpHidden: 18944,
+        A: 3584 / 28,
+        nBlocks: 28,
+        vocabSize: 152064,
+    };
+
+    let llama3_8bShape: IModelShape = {
         B: 1,
         T: 1024,
         C: 4096,
         nHeads: 32,
+        nKvHeads: 8,
+        mlpHidden: 14336,
         A: 4096 / 32,
         nBlocks: 32,
         vocabSize: 128256,
+    };
+
+    let qwen25_14bShape: IModelShape = {
+        B: 1,
+        T: 1024,
+        C: 5120,
+        nHeads: 40,
+        nKvHeads: 8,
+        mlpHidden: 13824,
+        A: 5120 / 40,
+        nBlocks: 48,
+        vocabSize: 152064,
+    };
+
+    let qwen38_27bShape: IModelShape = {
+        B: 1,
+        T: 1024,
+        C: 5120,
+        nHeads: 40,
+        nKvHeads: 8,
+        mlpHidden: 17408,
+        A: 5120 / 40,
+        nBlocks: 64,
+        vocabSize: 151936,
     };
 
     function makeCamera(center: Vec3, angle: Vec3): ICameraPos {
@@ -209,19 +249,38 @@ export function initProgramState(canvasEl: HTMLCanvasElement, fontAtlasData: IFo
         }, {
             name: 'Qwen3-4B (GQA)',
             enabled: false,
-            shape: qwen3Shape,
-            offset: delta.mul(85.0),
-            modelCardOffset: delta.mul(1.2),
+            shape: qwen3_4bShape,
+            offset: delta.mul(290.0),
+            modelCardOffset: delta.mul(4.5),
             blockRender: initBlockRender(render?.ctx ?? null),
-            camera: makeCamera(new Vec3(820000, 0.000, -75000), new Vec3(235.0, 22.0, 2100)),
+        }, {
+            name: 'Qwen2.5-Coder-7B',
+            enabled: false,
+            shape: qwen25_7bShape,
+            offset: delta.mul(365.0),
+            modelCardOffset: delta.mul(6.0),
+            blockRender: initBlockRender(render?.ctx ?? null),
         }, {
             name: 'Llama-3.1-8B',
             enabled: false,
-            shape: llama3Shape,
-            offset: delta.mul(120.0),
-            modelCardOffset: delta.mul(1.8),
+            shape: llama3_8bShape,
+            offset: delta.mul(445.0),
+            modelCardOffset: delta.mul(7.0),
             blockRender: initBlockRender(render?.ctx ?? null),
-            camera: makeCamera(new Vec3(1150000, 0.000, -90000), new Vec3(235.0, 22.0, 2600)),
+        }, {
+            name: 'Qwen2.5-Coder-14B',
+            enabled: false,
+            shape: qwen25_14bShape,
+            offset: delta.mul(535.0),
+            modelCardOffset: delta.mul(14.0),
+            blockRender: initBlockRender(render?.ctx ?? null),
+        }, {
+            name: 'Qwen3.8-27B',
+            enabled: false,
+            shape: qwen38_27bShape,
+            offset: delta.mul(655.0),
+            modelCardOffset: delta.mul(22.0),
+            blockRender: initBlockRender(render?.ctx ?? null),
         }],
         gptGpuModel: null,
         jsGptModel: null,
@@ -254,6 +313,50 @@ export function initProgramState(canvasEl: HTMLCanvasElement, fontAtlasData: IFo
             isPhone: true,
         }
     };
+}
+
+export function computeExampleCameraFit(example: IModelExample): ICameraPos {
+    if (example.camera) {
+        return example.camera;
+    }
+    let layout = example.layout;
+    if (!layout || !layout.cubes.length) {
+        return {
+            center: new Vec3(example.offset.x, 0, -150000),
+            angle: new Vec3(238, 15, 3500),
+        };
+    }
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (let c of layout.cubes) {
+        if (c.x < minX) minX = c.x;
+        if (c.x + c.dx > maxX) maxX = c.x + c.dx;
+        if (c.y < minY) minY = c.y;
+        if (c.y + c.dy > maxY) maxY = c.y + c.dy;
+    }
+    let width = maxX - minX;
+    let height = maxY - minY;
+    let centerX = example.offset.x + (minX + maxX) * 0.50;
+    let centerZ = -(minY + maxY) * 0.36;
+    let span = Math.max(width * 0.92, height * 1.24);
+    let dist = span / (2 * Math.tan(20 * Math.PI / 180));
+    return {
+        center: new Vec3(centerX, 0, centerZ),
+        angle: new Vec3(238.9, 13.5, Math.max(400, dist / 200)),
+    };
+}
+
+export function focusModelExample(state: IProgramState, egIndex: number) {
+    let example = state.examples[egIndex] ?? state.mainExample;
+    if (!example) return;
+    if (!example.enabled) {
+        example.enabled = true;
+    }
+    if (egIndex >= 0 && !example.layout) {
+        example.layout = genGptModelLayout(example.shape, null, example.offset);
+    }
+    state.currExampleId = egIndex;
+    state.camera.desiredCamera = computeExampleCameraFit(example);
+    state.markDirty();
 }
 
 export function runProgram(view: IRenderView, state: IProgramState) {
