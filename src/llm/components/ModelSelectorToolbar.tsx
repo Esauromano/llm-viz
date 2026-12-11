@@ -42,7 +42,7 @@ export const ModelSelectorToolbar: React.FC<{
         let modelMtx = progState.camera.modelMtx.mul(Mat4f.fromTranslation(example.offset))
 
         let center = modelMtx.mulVec3Proj(modelTarget);
-        let zoom = progState.currExampleId === -1 ? 0.7 : 4;
+        let zoom = progState.currExampleId === -1 ? 0.7 : Math.max(4, layout.shape.C / 160);
         progState.camera.desiredCamera = {
             center, angle: new Vec3(270, 4.5, zoom),
         };
