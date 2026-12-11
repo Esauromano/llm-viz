@@ -335,14 +335,45 @@ export function computeExampleCameraFit(example: IModelExample): ICameraPos {
     }
     let width = maxX - minX;
     let height = maxY - minY;
-    let centerX = example.offset.x + (minX + maxX) * 0.50;
-    let centerZ = -(minY + maxY) * 0.36;
-    let span = Math.max(width * 0.92, height * 1.24);
+    // Centrar ligeramente hacia las columnas Transformer (evita aterrizar en el hueco bajo Token Embed al hacer zoom-in)
+    let centerX = example.offset.x + minX + width * 0.66;
+    let centerZ = -(minY + maxY) * 0.38;
+    let span = Math.max(width * 0.85, height * 1.18);
     let dist = span / (2 * Math.tan(20 * Math.PI / 180));
     return {
         center: new Vec3(centerX, 0, centerZ),
         angle: new Vec3(238.9, 13.5, Math.max(400, dist / 200)),
     };
+}
+
+export function focusAllModelsPanorama(state: IProgramState) {
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    let allLayouts = [state.layout, ...state.examples.map(ex => {
+        if (!ex.enabled) ex.enabled = true;
+        if (!ex.layout) ex.layout = genGptModelLayout(ex.shape, null, ex.offset);
+        return ex.layout;
+    })];
+    let offsets = [new Vec3(), ...state.examples.map(ex => ex.offset)];
+    allLayouts.forEach((layout, idx) => {
+        let off = offsets[idx];
+        for (let c of layout.cubes) {
+            let x0 = c.x + off.x, x1 = c.x + c.dx + off.x;
+            let y0 = c.y, y1 = c.y + c.dy;
+            if (x0 < minX) minX = x0;
+            if (x1 > maxX) maxX = x1;
+            if (y0 < minY) minY = y0;
+            if (y1 > maxY) maxY = y1;
+        }
+    });
+    let width = maxX - minX;
+    let height = maxY - minY;
+    let dist = Math.max(width * 0.72, height * 1.15) / (2 * Math.tan(20 * Math.PI / 180));
+    state.currExampleId = -99;
+    state.camera.desiredCamera = {
+        center: new Vec3((minX + maxX) * 0.5, 0, -(minY + maxY) * 0.35),
+        angle: new Vec3(260, 12, Math.min(95000, dist / 200)),
+    };
+    state.markDirty();
 }
 
 export function focusModelExample(state: IProgramState, egIndex: number) {

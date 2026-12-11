@@ -61,11 +61,17 @@ def main() -> None:
             btn_start.first.click()
             page.wait_for_timeout(400)
 
+        canvas = page.locator("canvas").first
+        box = canvas.bounding_box()
+        assert box is not None
+        cx = box["x"] + box["width"] * 0.55
+        cy = box["y"] + box["height"] * 0.55
+
         for idx, name in enumerate(MODELS):
             btn = page.get_by_text(name, exact=True).first
             btn.click()
             # Esperar construcción de geometría WebGL y transición de cámara (cameraMoveToDesired = 1000ms)
-            page.wait_for_timeout(1600)
+            page.wait_for_timeout(1500)
             safe = (
                 name.replace(" ", "_")
                 .replace("(", "")
@@ -77,6 +83,35 @@ def main() -> None:
             size_bytes = shot.stat().st_size
             assert size_bytes > 20_000, f"Snapshot sospechosamente pequeño para {name}: {size_bytes}B"
             print(f"OK [{idx}] {name} -> {shot.name} ({size_bytes} bytes)")
+
+            if name in ("GPT-2 (small)", "GPT-3", "Qwen3-4B (GQA)", "Qwen3.8-27B"):
+                page.mouse.move(cx, cy)
+                for _ in range(3):
+                    page.mouse.wheel(0, -650)
+                    page.wait_for_timeout(120)
+                page.wait_for_timeout(500)
+                zoom_shot = OUT_DIR / f"{idx:02d}_{safe}_zoomin.png"
+                page.screenshot(path=str(zoom_shot))
+                assert zoom_shot.stat().st_size > 20_000
+                print(f"OK [{idx}] {name} zoom-in -> {zoom_shot.name}")
+
+        # Panorama de todos los modelos al mismo tiempo (botón Ver todos + verificación rueda zoom-out)
+        page.get_by_text("Ver todos (1:1)", exact=True).click()
+        page.wait_for_timeout(1500)
+        pano_shot = OUT_DIR / "09_ver_todos_panorama.png"
+        page.screenshot(path=str(pano_shot))
+        assert pano_shot.stat().st_size > 20_000
+        print(f"OK Panorama button -> {pano_shot.name}")
+
+        page.mouse.move(cx, cy)
+        for _ in range(2):
+            page.mouse.wheel(0, 600)
+            page.wait_for_timeout(120)
+        page.wait_for_timeout(500)
+        pano_wheel_shot = OUT_DIR / "09b_ver_todos_zoomout_wheel.png"
+        page.screenshot(path=str(pano_wheel_shot))
+        assert pano_wheel_shot.stat().st_size > 20_000
+        print(f"OK Panorama wheel zoom-out -> {pano_wheel_shot.name}")
 
         # Probar barra de voz y Studio LLM Pro
         assert page.get_by_text("Voz ON").is_visible()

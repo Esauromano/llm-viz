@@ -5,7 +5,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faExpand, faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons';
 import { Vec3 } from '@/src/utils/vector';
 import { Mat4f } from '@/src/utils/matrix';
-import { computeExampleCameraFit, focusModelExample } from '../Program';
+import { computeExampleCameraFit, focusAllModelsPanorama, focusModelExample } from '../Program';
 
 export const ModelSelectorToolbar: React.FC<{
 }> = () => {
@@ -61,6 +61,16 @@ export const ModelSelectorToolbar: React.FC<{
             {makeButton(5)}
             {makeButton(6)}
             {makeButton(7)}
+            <div
+                className={clsx(
+                    'm-1.5 px-2.5 py-1 rounded shadow cursor-pointer text-xs font-bold hover:bg-amber-200',
+                    progState.currExampleId === -99 ? 'bg-amber-300 ring-1 ring-amber-600' : 'bg-amber-100 text-amber-950'
+                )}
+                onClick={() => focusAllModelsPanorama(progState)}
+                title="Zoom-out panorámico para comparar todos los modelos 1:1 en el mismo plano"
+            >
+                Ver todos (1:1)
+            </div>
         </div>
         <div className='ml-2 flex flex-row pointer-events-auto w-fit'>
             <div className={clsx('m-2 p-2 bg-white min-w-[2rem] flex justify-center rounded shadow cursor-pointer hover:bg-blue-300')} onClick={onExpandClick} title="Vista completa del modelo">
